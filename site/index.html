@@ -86,12 +86,12 @@
       <div class="installer-card">
         <div class="installer-header"><span class="status-badge"><i class="dot green"></i> ОФИЦИАЛЬНЫЙ INSTALLER</span><span class="version" id="version">Загрузка версии…</span></div>
         <div class="usb-illustration"><div class="usb-icon">⇄</div><div><b>Freenove ESP32-S3 FNK0104B</b><small>Подключите устройство к USB</small></div></div>
-        <esp-web-install-button manifest="firmware/manifest.json" id="installer">
+        <div id="installer-host" class="installer-host"><span class="install-message">Проверка доступности актуальной прошивки…</span></div>
           <button slot="activate" class="button primary install-button">Подключить и прошить <span>→</span></button>
           <span slot="unsupported" class="install-message error">Браузер не поддерживает Web Serial. Откройте страницу в Chrome или Edge на компьютере.</span>
           <span slot="not-allowed" class="install-message error">Для прошивки откройте страницу по HTTPS и разрешите доступ к последовательному порту.</span>
-        </esp-web-install-button>
-        <a class="manual-link" href="firmware.bin" download>Скачать firmware.bin вручную ↗</a>
+-button>
+        
         <p class="checksum" id="checksum"></p>
         <p class="installer-note">Прошивка заменяет содержимое Flash-памяти. Убедитесь, что выбрана плата ESP32-S3 FNK0104B. Данные на физической microSD-карте не затрагиваются.</p>
       </div>
@@ -121,18 +121,62 @@
 
   <footer><a class="brand" href="#top"><span class="brand-mark">iB</span><span>ESP32 <b>iButton Emulator</b></span></a><span>Открытый проект · <a href="https://github.com/evoll/ESP32IButtonKeyEmulator">GitHub ↗</a></span></footer>
   <script>
+    const installerHost = document.getElementById("installer-host");
+    const releaseVersion = document.getElementById("version");
+    const checksum = document.getElementById("checksum");
+
+    function showNoFirmware() {
+      releaseVersion.textContent = "Ожидает первый релиз";
+      checksum.textContent = "";
+      installerHost.innerHTML =
+        '<span class="install-message">Готовая прошивка появится здесь после публикации первого GitHub Release.</span>';
+    }
+
+    function showInstaller(release) {
+      releaseVersion.textContent = release.version || "Стабильная версия";
+      const sizeMb = (release.imageSize / 1024 / 1024).toFixed(2);
+      checksum.textContent = "Образ " + sizeMb + " MiB · SHA-256 " + release.sha256;
+
+      const installer = document.createElement("esp-web-install-button");
+      installer.setAttribute("manifest", "firmware/manifest.json");
+
+      const activate = document.createElement("button");
+      activate.slot = "activate";
+      activate.className = "button primary install-button";
+      activate.innerHTML = 'Подключить и прошить <span>→</span>';
+      installer.appendChild(activate);
+
+      const unsupported = document.createElement("span");
+      unsupported.slot = "unsupported";
+      unsupported.className = "install-message error";
+      unsupported.textContent = "Браузер не поддерживает Web Serial. Откройте страницу в Chrome или Edge на компьютере.";
+      installer.appendChild(unsupported);
+
+      const notAllowed = document.createElement("span");
+      notAllowed.slot = "not-allowed";
+      notAllowed.className = "install-message error";
+      notAllowed.textContent = "Для прошивки откройте страницу по HTTPS и разрешите доступ к последовательному порту.";
+      installer.appendChild(notAllowed);
+
+      const manual = document.createElement("a");
+      manual.className = "manual-link";
+      manual.href = "firmware.bin";
+      manual.download = "";
+      manual.textContent = "Скачать firmware.bin вручную ↗";
+
+      installerHost.replaceChildren(installer, manual);
+    }
+
     fetch("firmware/release.json", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() : Promise.reject())
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("release metadata missing")))
       .then((release) => {
-        document.getElementById("version").textContent = release.version || "Стабильная версия";
-        const sizeMb = (release.imageSize / 1024 / 1024).toFixed(2);
-        document.getElementById("checksum").textContent =
-          "Образ " + sizeMb + " MiB · SHA-256 " + release.sha256;
+        if (!release.version || !release.sha256 || !release.imageSize) {
+          showNoFirmware();
+          return;
+        }
+        showInstaller(release);
       })
-      .catch(() => {
-        document.getElementById("version").textContent = "Актуальный релиз";
-        document.getElementById("checksum").textContent = "Контрольная сумма появится после публикации сборки.";
-      });
+      .catch(showNoFirmware);
   </script>
 </body>
 </html>
