@@ -213,20 +213,157 @@ body{background:#f8f9fb;color:#111827}
 .settings-item-info{flex:1}.settings-item-label{font-size:16px;font-weight:550;color:#172033}.settings-item-desc{font-size:14px;color:#68789d;margin-top:3px}
 .toggle{width:36px;height:20px;border-radius:999px;background:#cbd2df;position:relative;flex-shrink:0}.toggle.active{background:#3868e8}.toggle-knob{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform .15s}.toggle.active .toggle-knob{transform:translateX(16px)}
 @media(max-width:600px){.reference-page{padding:0 4px 28px}.reference-heading{margin:24px 0 28px}.reference-heading h2{font-size:25px}.reference-write-card{padding:22px 18px}.reference-library-empty{min-height:360px}}
+
+/* Compact responsive home layout; scrolling remains available without a visible page rail. */
+html,body{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+.nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.hero{padding:24px 16px 18px}
+.hero-icon{width:58px;height:58px;font-size:28px;margin-bottom:12px}
+.hero h2{font-size:25px;margin-bottom:5px}
+.hero p{font-size:14px;margin-bottom:12px}
+.hero #healthInfo{margin-bottom:0!important}
+.grid{max-width:840px;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.grid-item{grid-column:span 2;min-height:112px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.grid-item:nth-child(4){grid-column:2/span 2}
+.grid-item:nth-child(5){grid-column:4/span 2}
+.grid-item .icon{font-size:28px;margin-bottom:5px}
+.grid-item .status{font-size:12px}
+.container{padding:18px 20px 28px}
+.page{min-height:0}
+@media(max-width:600px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .grid-item,.grid-item:nth-child(4),.grid-item:nth-child(5){grid-column:auto;min-height:100px;padding:15px 10px}
+ .grid-item:last-child:nth-child(odd){grid-column:1/-1;max-width:calc(50% - 5px);width:100%;justify-self:center}
+ .hero{padding:20px 8px 14px}
+ .container{padding:14px 12px 24px}
+}
+
+
+/* Embedded-device interface aligned with the supplied reference screens. */
+:root{--primary:#3868e8;--primary-light:#e9efff;--success:#159b70;--success-light:#dcf8ec;--error:#c74654;--warning:#d58a32;--purple:#6476ad;--gray-50:#f8f9fb;--gray-100:#f1f3f7;--gray-200:#e2e5ec;--gray-300:#d3d9e7;--gray-400:#aab3c7;--gray-500:#68789d;--gray-600:#566789;--gray-700:#34415c;--gray-800:#202a3b;--gray-900:#111827;--radius:17px}
+html,body{min-height:100%;overflow-x:hidden}
+body{background:#f8f9fb;color:#111827;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.top-bar{height:60px;background:#fff;color:#161d2a;padding:0 clamp(16px,5vw,72px);display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100;border-bottom:1px solid #dce2ef;box-shadow:none}
+.brand-mark{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:11px;background:#3868e8;color:#fff;font-size:25px;font-weight:700;flex:0 0 auto}
+.top-bar h1{font-size:18px;font-weight:650;letter-spacing:-.35px;color:#161d2a}
+.hamburger{display:block;color:#34415c;border:0;background:transparent;font-size:22px}
+.connection-indicator{font-size:12px;color:#159b70;margin-left:4px}
+.battery{font-size:13px;color:#657493;background:transparent;padding:4px 8px}
+.battery.high,.battery.medium,.battery.low{color:#657493;background:transparent}
+.nav{position:sticky;top:60px;z-index:99;display:flex;justify-content:center;gap:6px;padding:8px 14px;background:rgba(255,255,255,.96);border-bottom:1px solid #dce2ef;backdrop-filter:blur(12px);overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav a{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:10px;color:#596987;font-size:13px;font-weight:550}
+.nav a:hover,.nav a.active{background:#edf1ff;color:#3868e8;box-shadow:none}
+.nav.closed{display:flex}
+.container{max-width:1480px;margin:0 auto;padding:24px clamp(14px,4vw,56px) 48px}
+.page{min-height:calc(100vh - 150px);animation:none}
+.page.active{display:block}
+#page-home{max-width:100%;padding:0}
+#page-home .hero{position:relative;overflow:hidden;padding:clamp(48px,8vh,100px) 18px 64px;margin:0 calc(clamp(14px,4vw,56px)*-1) 28px;background-color:#fafbfe;background-image:radial-gradient(#d7e0f3 .8px,transparent .8px);background-size:24px 24px;text-align:center}
+#page-home .hero-icon{width:42px;height:42px;border-radius:12px;background:#3868e8!important;color:white!important;font-size:23px;margin-bottom:28px}
+#page-home .hero h2{font-size:clamp(32px,4vw,60px);line-height:1.12;letter-spacing:-1.6px;font-weight:750;margin:0 auto 18px;max-width:980px}
+#page-home .hero p{font-size:clamp(15px,1.35vw,19px);line-height:1.6;color:#647493;max-width:660px;margin:0 auto 22px}
+#page-home #healthInfo{margin:0 auto 0!important}
+#page-home .tag{background:#fff;border:1px solid #d7dfef;color:#657493}
+#page-home .grid{width:100%;max-width:1340px;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:0 auto}
+#page-home .grid-item{min-height:250px;padding:26px 24px;text-align:left;border:1px solid #e0e4ec;border-radius:18px;box-shadow:0 1px 2px rgba(30,48,80,.035);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;position:relative}
+#page-home .grid-item:before{content:"Готово";position:absolute;right:22px;top:24px;border-radius:999px;background:#dcf8ec;color:#159b70;font-size:11px;font-weight:600;padding:4px 10px}
+#page-home .grid-item .icon{width:44px;height:44px;border-radius:50%;background:#e9efff;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 0 34px}
+#page-home .grid-item .label{font-size:19px;font-weight:650;margin-bottom:22px}
+#page-home .grid-item .status{font-size:14px;line-height:1.65;color:#647493;margin-top:0}
+#page-home>div:last-child{margin:0 calc(clamp(14px,4vw,56px)*-1)!important;padding:64px 16px 52px;background:#f1f4fa;border-top:1px solid #dce2ef}
+#page-home>div:last-child>p{font-size:22px!important;font-weight:650;color:#111827!important;margin-bottom:20px!important}
+#page-home>div:last-child .grid{max-width:560px;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#page-home>div:last-child .grid-item{min-height:0;padding:13px 10px;text-align:center;align-items:center;border-radius:999px;background:#fafbfe}
+#page-home>div:last-child .grid-item:before{display:none}
+#page-home>div:last-child .grid-item>div:first-child{font-size:14px!important}
+.reference-page{max-width:760px;margin:0 auto;padding:10px 0 34px}
+.reference-heading{margin:36px 0 38px}
+.reference-heading h2{font-size:30px;font-weight:700;letter-spacing:-.7px}
+.reference-heading p{font-size:16px;color:#647493}
+.reference-heading-left{text-align:left;margin:28px 0 0}
+.reference-section-title{font-size:19px;font-weight:650;margin:0 0 18px}
+.reference-panel{min-height:290px;border:1px solid #dfe3eb;border-radius:18px;background:#fff;padding:22px}
+.reference-empty-icon{background:#e8edfb;color:#596b9b}
+.reference-library-empty{min-height:430px}
+.reference-write-card{max-width:724px;padding:28px 42px 32px;border:1px solid #dfe3eb;border-radius:18px;background:#fff}
+.reference-write-hero{margin-bottom:26px}
+.reference-write-icon{width:88px;height:88px;background:#e9efff;color:#3868e8}
+.card{border:1px solid #dce2ed;border-radius:18px;box-shadow:none;padding:26px;margin:0 auto 20px;max-width:760px;background:#fff}
+.card-title{font-size:20px;font-weight:650}
+.btn{border-radius:11px;padding:12px 20px}
+.btn-primary{background:#3868e8}
+.btn-outline{border-color:#d3dced;background:#fafbfe;color:#182238}
+.input{background:#f8f9fb;border-color:#d5dced;border-radius:12px;padding:12px 15px}
+.empty-state{color:#637395}
+.modal-overlay{background:rgba(26,35,55,.14);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.modal{border:1px solid #d9deea;border-radius:18px;box-shadow:0 18px 55px rgba(24,36,65,.14);padding:20px;max-width:500px}
+.settings-group{gap:14px;max-width:550px;margin:0 auto}
+.settings-item{background:#fff;border:1px solid #d7dfef;border-radius:16px;padding:18px 20px;min-height:88px}
+.settings-item-label{font-size:16px}.settings-item-desc{font-size:14px;color:#68789d}
+.toggle.active{background:#3868e8}
+.keyboard-area{background:#f8f9fb;border-top:1px solid #d7deec;box-shadow:0 -8px 28px rgba(28,42,70,.06)}
+.keyboard-key{background:#e8edfb;border:1px solid transparent;border-radius:12px;height:42px;max-width:54px}
+.toast-container{top:72px}
+@media(max-width:1050px){#page-home .grid{grid-template-columns:repeat(3,minmax(0,1fr))}#page-home .grid-item{min-height:220px}}
+@media(max-width:700px){
+ .top-bar{height:56px;padding:0 12px}.top-bar h1{font-size:16px}
+ .nav{top:56px;justify-content:flex-start;padding:7px 8px}
+ .nav a{font-size:0;padding:10px 12px;min-width:42px;justify-content:center}
+ .nav a:before{font-size:19px}
+ .nav a[data-page="home"]:before{content:"⌂"}.nav a[data-page="read"]:before{content:"⌕"}.nav a[data-page="emulate"]:before{content:"▶"}.nav a[data-page="write"]:before{content:"✎"}.nav a[data-page="library"]:before{content:"▤"}.nav a[data-page="settings"]:before{content:"⚙"}
+ .container{padding:18px 12px 34px}
+ #page-home .hero{padding:48px 14px 42px}
+ #page-home .hero h2{font-size:34px}
+ #page-home .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #page-home .grid-item{min-height:190px;padding:18px 14px}
+ #page-home .grid-item .label{font-size:16px;margin-bottom:12px}
+ #page-home .grid-item .icon{margin-bottom:22px}
+ #page-home .grid-item:before{right:12px;top:14px;font-size:9px}
+ #page-home>div:last-child{padding:38px 12px}
+ #page-home>div:last-child .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .reference-heading h2{font-size:26px}
+ .reference-write-card{padding:20px 16px}
+ .reference-library-empty{min-height:300px}
+ .key-row{flex-wrap:wrap;gap:8px}.key-row-actions{width:100%;justify-content:flex-end;margin-left:0}
+ .settings-item{padding:14px;min-height:78px}
+}
+
+
+/* Page titles and explanatory copy used in the reference application. */
+#page-read:before,#page-write:before{display:block;max-width:760px;margin:0 auto 8px;font-size:30px;font-weight:700;letter-spacing:-.7px;color:#111827}
+#page-read:before{content:"Чтение ключа"}
+#page-write:before{content:"Запись ключа"}
+#page-read:after,#page-write:after{display:block;max-width:760px;margin:0 auto 28px;color:#647493;font-size:16px;line-height:1.55}
+#page-read:after{content:"Подключите iButton-ключ к контактам 1-Wire — устройство автоматически определит протокол и считает ID. Результат можно сохранить в библиотеку."}
+#page-write:after{content:"Скопируйте ID считанного ключа на чистую перезаписываемую таблетку iButton."}
+#page-read .card,#page-write .reference-write-card{margin-left:auto;margin-right:auto}
+@media(max-width:700px){#page-read:before,#page-write:before{font-size:26px}#page-read:after,#page-write:after{font-size:14px}}
+
+
+#page-read:after,#page-write:after{display:none}
+#page-read .card:before,#page-write .reference-write-card:before{display:block;color:#647493;font-size:14px;line-height:1.55;margin:0 auto 22px;max-width:620px}
+#page-read .card:before{content:"Подключите iButton-ключ к контактам 1-Wire — устройство автоматически определит протокол и считает ID. Результат можно сохранить в библиотеку."}
+#page-write .reference-write-card:before{content:"Скопируйте ID считанного ключа на чистую перезаписываемую таблетку iButton."}
+
 </style>
 </head>
 <body>
 <div class="top-bar">
-  <button class="hamburger" onclick="toggleNav()" id="hamburgerBtn">&#9776;</button>
+  <button class="hamburger" onclick="toggleNav()" id="hamburgerBtn" aria-label="Открыть меню">&#9776;</button>
+  <span class="brand-mark" aria-hidden="true">✧</span>
   <h1>iButton Key Emulator</h1>
   <span id="batteryIndicator" class="battery"><span class="battery-icon">&#128267;</span>--%</span>
-  <span id="connectionStatus" style="font-size:14px;opacity:0.8">&#9679;</span>
+  <span id="connectionStatus" class="connection-indicator" title="Состояние подключения">&#9679;</span>
 </div>
 <nav class="nav closed" id="mainNav">
   <a onclick="showPage('home')" class="active" data-page="home">&#127968; Главная</a>
   <a onclick="showPage('read')" data-page="read">&#11015; Чтение</a>
   <a onclick="showPage('emulate')" data-page="emulate">&#9654; Эмуляция</a>
   <a onclick="showPage('write')" data-page="write">&#9998; Запись</a>
+  <a onclick="showPage('library')" data-page="library">&#9776; Библиотека</a>
   <a onclick="showPage('settings')" data-page="settings">&#9881; Настройки</a>
 </nav>
 
@@ -299,52 +436,32 @@ function toggleNav(){document.getElementById('mainNav').classList.toggle('closed
 function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('active'));const page=document.getElementById('page-'+name);if(page){page.classList.add('active');document.querySelector(`.nav a[data-page="${name}"]`)?.classList.add('active')}state.currentPage=name;if(name==='home')renderHome();else if(name==='read')renderRead();else if(name==='emulate')renderEmulate();else if(name==='write')renderWrite();else if(name==='library')renderLibrary();else if(name==='settings')renderSettings();document.getElementById('mainNav').classList.add('closed')}
 
 // ─── Home ──────────────────────────────────────────────────────────
-function renderHome(){const el=document.getElementById('page-home');el.innerHTML=`
+function renderHome(){const el=document.getElementById('page-home');const en=uiLanguage==='en';el.innerHTML=`
 <div class="hero">
-  <div class="hero-icon" style="background:var(--primary-light);color:var(--primary)">&#128273;</div>
-  <h2>iButton Key Emulator</h2>
-  <p>Универсальный инструмент для чтения, эмуляции и копирования ключей iButton</p>
-  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:24px" id="healthInfo">
-    <span class="tag"><span class="indicator-dot" id="healthDot" style="background:var(--gray-400)"></span> Проверка...</span>
+  <div class="hero-icon" style="background:var(--primary-light);color:var(--primary)">✧</div>
+  <h2>${en?'Universal iButton tool':'Универсальный инструмент'}<br><span style="color:var(--primary)">${en?'for iButton keys':'для работы с iButton'}</span></h2>
+  <p>${en?'Read, emulate and copy DS1990A, Cyfral and Metakom keys through the ESP32 web interface.':'Читайте, эмулируйте и копируйте ключи форматов DS1990A, Cyfral и Metakom через веб-интерфейс на ESP32.'}</p>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap" id="healthInfo">
+    <span class="tag"><span class="indicator-dot" id="healthDot" style="background:var(--gray-400)"></span> <span id="healthLabel">${en?'Checking connection...':'Проверка подключения...'}</span></span>
   </div>
 </div>
 <div class="grid">
-  <a class="grid-item" onclick="showPage('read')">
-    <div class="icon icon-read">&#11015;</div>
-    <div class="label">Чтение</div>
-    <div class="status">Определить протокол и ID</div>
-  </a>
-  <a class="grid-item" onclick="showPage('emulate')">
-    <div class="icon icon-emulate">&#9654;</div>
-    <div class="label">Эмуляция</div>
-    <div class="status">Эмулировать ключ</div>
-  </a>
-  <a class="grid-item" onclick="showPage('write')">
-    <div class="icon icon-write">&#9998;</div>
-    <div class="label">Запись</div>
-    <div class="status">Записать на таблетку</div>
-  </a>
-  <a class="grid-item" onclick="showPage('library')">
-    <div class="icon icon-library">&#9776;</div>
-    <div class="label">Библиотека</div>
-    <div class="status">Управление ключами</div>
-  </a>
-  <a class="grid-item" onclick="showPage('settings')">
-    <div class="icon icon-settings">&#9881;</div>
-    <div class="label">Настройки</div>
-    <div class="status">Управление интерфейсом</div>
-  </a>
+  <a class="grid-item" onclick="showPage('read')"><div class="icon icon-read">&#128273;</div><div class="label">${en?'Read':'Чтение'}</div><div class="status">${en?'Connect an iButton key to 1-Wire contacts. The device detects its protocol and reads the ID.':'Подключите iButton-ключ к контактам 1-Wire — устройство автоматически определит протокол и считает ID.'}</div></a>
+  <a class="grid-item" onclick="showPage('emulate')"><div class="icon icon-emulate">&#128225;</div><div class="label">${en?'Emulate':'Эмуляция'}</div><div class="status">${en?'Select a key from the library and emulate it on 1-Wire contacts.':'Выберите ключ из библиотеки и эмулируйте его на контактах 1-Wire для открытия считывателя.'}</div></a>
+  <a class="grid-item" onclick="showPage('write')"><div class="icon icon-write">&#9998;</div><div class="label">${en?'Write':'Запись'}</div><div class="status">${en?'Copy the ID of a read key to a rewritable iButton token.':'Скопируйте ID считанного ключа на чистую перезаписываемую таблетку iButton.'}</div></a>
+  <a class="grid-item" onclick="showPage('library')"><div class="icon icon-library">&#9776;</div><div class="label">${en?'Library':'Библиотека'}</div><div class="status">${en?'Store read keys with names, search and manage your collection.':'Храните считанные ключи с названиями, ищите по имени и управляйте коллекцией.'}</div></a>
+  <a class="grid-item" onclick="showPage('settings')"><div class="icon icon-settings">&#9881;</div><div class="label">${en?'Settings':'Настройки'}</div><div class="status">${en?'Manage the battery indicator, search field and on-screen keyboard.':'Управляйте отображением индикатора батареи, строки поиска и экранной клавиатуры.'}</div></a>
 </div>
-<div style="margin-top:24px;text-align:center">
-  <p style="font-size:13px;color:var(--gray-500);margin-bottom:8px">Поддерживаемые форматы</p>
-  <div class="grid grid-3" style="max-width:360px">
-    <div class="grid-item" style="padding:12px 8px"><div style="font-size:13px;font-weight:600">DS1990A</div><div style="font-size:11px;color:var(--gray-500)">Dallas</div></div>
-    <div class="grid-item" style="padding:12px 8px"><div style="font-size:13px;font-weight:600">Cyfral</div><div style="font-size:11px;color:var(--gray-500)">DC</div></div>
-    <div class="grid-item" style="padding:12px 8px"><div style="font-size:13px;font-weight:600">Metakom</div><div style="font-size:11px;color:var(--gray-500)">TM</div></div>
+<div style="margin-top:0;text-align:center">
+  <p>${en?'Supported formats':'Поддерживаемые форматы'}</p>
+  <div class="grid grid-3">
+    <div class="grid-item"><div>DS1990A (Dallas)</div></div>
+    <div class="grid-item"><div>Cyfral (DC)</div></div>
+    <div class="grid-item"><div>Metakom (TM)</div></div>
   </div>
 </div>`;fetchHealth()}
 
-async function fetchHealth(){try{const h=await API.get('/health');const dot=document.getElementById('healthDot');if(dot){dot.style.background=h.database==='connected'?'var(--success)':'var(--gray-500)';dot.title='WiFi: подключён | База: '+h.database}const status=document.getElementById('connectionStatus');if(status){status.style.color=h.database==='connected'?'var(--success)':'var(--gray-500)';status.title='IP: '+h.ip}}catch(e){console.error(e)}}
+async function fetchHealth(){try{const h=await API.get('/health');const connected=h.database==='connected';const dot=document.getElementById('healthDot');if(dot){dot.style.background=connected?'var(--success)':'var(--gray-500)';dot.title='WiFi: подключён | Хранилище: '+h.database}const label=document.getElementById('healthLabel');if(label){label.textContent=uiLanguage==='en'?(connected?'Device connected':'Storage unavailable'):(connected?'Устройство подключено':'Хранилище недоступно')}const status=document.getElementById('connectionStatus');if(status){status.style.color=connected?'var(--success)':'var(--gray-500)';status.title='IP: '+h.ip}}catch(e){const label=document.getElementById('healthLabel');if(label)label.textContent=uiLanguage==='en'?'Connection unavailable':'Нет соединения';console.error(e)}}
 
 async function updateBattery(){try{const b=await API.get('/battery');const el=document.getElementById('batteryIndicator');if(el){const p=b.percentage;const icon=p>50?'&#128267;':p>20?'&#128267;':'&#128267;';el.innerHTML='<span class="battery-icon">'+icon+'</span>'+p+'%';el.className='battery'+(p<=20?' low':p<=50?' medium':' high');el.title='Заряд батареи: '+p+'%'}}catch(e){const el=document.getElementById('batteryIndicator');if(el){el.innerHTML='<span class="battery-icon">&#128267;</span>--%';el.className='battery'}}}
 
