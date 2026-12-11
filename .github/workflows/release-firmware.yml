@@ -93,6 +93,7 @@ jobs:
           fi
 
       - name: Prepare GitHub Pages site
+        if: github.event_name == 'push' || inputs.publish_release
         env:
           RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
         run: |
@@ -103,12 +104,14 @@ jobs:
           cp dist/flash-info.txt dist/SHA256SUMS _site/firmware/
 
       - name: Upload GitHub Pages artifact
+        if: github.event_name == 'push' || inputs.publish_release
         uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: _site
 
   deploy:
     name: Deploy project site
+    if: github.event_name == 'push' || inputs.publish_release
     needs: build
     runs-on: ubuntu-latest
     environment:
