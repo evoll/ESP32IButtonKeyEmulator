@@ -41,10 +41,11 @@ jobs:
 
           if [ -n "$RELEASE_TAG" ] && gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             if gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-              --pattern firmware.bin --pattern manifest.json --pattern release.json \
+              --pattern "firmware-*-keyemu-FNK0104B.bin" --pattern manifest.json --pattern release.json \
               --dir _site/firmware; then
-              if [ -s _site/firmware/firmware.bin ] && [ -s _site/firmware/manifest.json ] && [ -s _site/firmware/release.json ]; then
-                cp _site/firmware/firmware.bin _site/firmware.bin
+              IMAGE_NAME="$(jq -r '.image // empty' _site/firmware/release.json)"
+              if [ -n "$IMAGE_NAME" ] && [ -s "_site/firmware/$IMAGE_NAME" ] && [ -s _site/firmware/manifest.json ] && [ -s _site/firmware/release.json ]; then
+                echo "Prepared $IMAGE_NAME for the browser installer"
               else
                 echo "ERROR: release metadata or firmware image is empty for $RELEASE_TAG." >&2
                 exit 1
