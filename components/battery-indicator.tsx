@@ -5,9 +5,9 @@ import { Battery, BatteryWarning, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface BatteryData {
-  percentage: number;
+  percentage?: number;
   isConnected: boolean;
-  isCharging: boolean;
+  isCharging?: boolean;
   timestamp: string;
 }
 
