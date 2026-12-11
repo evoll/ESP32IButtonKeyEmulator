@@ -316,7 +316,7 @@ void loop() {
         last_stack_report_ms = now_ms;
         const UBaseType_t free_stack_words = uxTaskGetStackHighWaterMark(nullptr);
         const uint32_t free_stack_bytes = free_stack_words * sizeof(StackType_t);
-        Serial.printf("[DIAG] loopTask stack low-water: %lu bytes free (%lu words)\\n",
+        Serial.printf("[DIAG] loopTask stack low-water: %lu bytes free (%lu words)\n",
             (unsigned long)free_stack_bytes, (unsigned long)free_stack_words);
         if (free_stack_bytes < 1024) {
             Serial.println("[DIAG] WARNING: loopTask stack margin below 1 KiB");
