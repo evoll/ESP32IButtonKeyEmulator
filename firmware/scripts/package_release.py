@@ -141,7 +141,7 @@ def main() -> int:
         "Single factory application partition; OTA is not configured.\n"
         "This is a merged, complete image. Flash at offset 0x0.\n"
         "Recommended method: the project's GitHub Pages installer (ESP Web Tools).\n"
-        "Manual command: python -m esptool --chip esp32s3 --port PORT write_flash 0x0 {image_name}\n"
+        f"Manual command: python -m esptool --chip esp32s3 --port PORT write_flash 0x0 {image_name}\n"
         f"Size: {merged_size} bytes\n"
         f"SHA-256: {sha256(merged)}\n",
         encoding="utf-8",
