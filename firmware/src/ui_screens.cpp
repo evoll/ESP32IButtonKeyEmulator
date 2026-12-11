@@ -1484,14 +1484,19 @@ void ui_write_start() {
             lv_label_set_text(write_result_label, "Выберите ключ из библиотеки или считайте в режиме Чтение");
             return;
         }
-        id = key.id;
         id_length = key.id_length;
+        memcpy(write_start_id, key.id, id_length);
+        id = write_start_id;
         protocol = key.protocol;
         source_name = "считанный ключ";
     }
 
     writer_reset();
-    writer_start_with_blank(id, id_length, protocol, selected_blank);
+    if (!writer_start_with_blank(id, id_length, protocol, selected_blank)) {
+        lv_label_set_text(write_status_label, "Устройство занято");
+        lv_obj_set_style_text_color(write_status_label, lv_color_hex(0xC62828), 0);
+        return;
+    }
 
     lv_label_set_text(write_status_label, "Программирование...");
     lv_obj_set_style_text_color(write_status_label, lv_color_hex(0xE65100), 0);
@@ -1544,7 +1549,7 @@ static void write_verify_handler(lv_event_t* e) {
         for (uint8_t i = 0; i < write_verify_key_length; i++) {
             p += sprintf(p, "%02X", write_verify_key_id[i]);
         }
-        char buf[96];
+        char buf[192];
         snprintf(buf, sizeof(buf), "ID не совпадает. Записан: %s, прочитан: %s",
                  written_hex, read_hex);
         lv_label_set_text(write_verify_result_label, buf);
