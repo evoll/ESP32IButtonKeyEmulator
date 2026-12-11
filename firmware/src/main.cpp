@@ -36,7 +36,7 @@ static lv_indev_drv_t indev_drv;
 // Objects
 static TFT_eSPI tft = TFT_eSPI();
 // Freenove FT6336U capacitive touch controller (I2C).
-static FT6336U touch(TOUCH_SDA, TOUCH_SCL, TOUCH_RST, TOUCH_INT);
+static FT6336U touch_controller(TOUCH_SDA, TOUCH_SCL, TOUCH_RST, TOUCH_INT);
 // Touch availability flag. The FT6336U driver's readByte() has no timeout and
 // would block forever if the controller is absent, so touch is probed once and
 // disabled if the chip does not acknowledge.
@@ -72,7 +72,7 @@ static void touch_read(lv_indev_drv_t* drv, lv_indev_data_t* data) {
     }
 
     // FT6336U scan() returns the current touch points; tp[0] is the primary.
-    FT6336U_TouchPointType tp = touch.scan();
+    FT6336U_TouchPointType tp = touch_controller.scan();
     if (tp.touch_count > 0) {
         uint16_t tx = tp.tp[0].x;  // 0..239 (portrait width)
         uint16_t ty = tp.tp[0].y;  // 0..319 (portrait height)
@@ -154,7 +154,7 @@ void setup() {
     // the pins passed to the FT6336U constructor, so it is safe to probe after
     // calling begin() on the controller object's bus.
     Serial.println("Initializing FT6336U touch...");
-    touch.begin();
+    touch_controller.begin();
     Wire.beginTransmission(0x38);
     touch_available = (Wire.endTransmission() == 0);
     if (touch_available) {
