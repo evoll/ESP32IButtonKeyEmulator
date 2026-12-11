@@ -174,7 +174,7 @@ PlatformIO автоматически загрузит зависимости п
 
 ```bash
 python -m pip install esptool==4.9.0
-python firmware/scripts/package_release.py --version development
+python scripts/package_release.py --version development
 ```
 
 В каталоге `firmware/dist/` появится `firmware.bin` — объединённый образ bootloader, таблицы разделов, boot_app0 и приложения. Его записывают с адреса `0x0`. Рядом создаются manifest ESP Web Tools, метаданные версии, SHA-256 и ZIP с отдельными компонентами.
