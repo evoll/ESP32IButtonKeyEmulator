@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   KeyRound,
@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import type { KeyProtocol } from "@/lib/models";
+import { deviceFetch } from "@/lib/device-client";
 
 type ReaderState = "waiting" | "detecting" | "success";
 
@@ -25,44 +26,17 @@ const protocolLabels: Record<KeyProtocol, string> = {
   Metakom: "Metakom (TM)",
 };
 
-function generateDS1990A(): string {
-  const bytes = Array.from({ length: 7 }, () =>
-    Math.floor(Math.random() * 256)
-  );
-  const family = 0x01;
-  const hex = [family, ...bytes]
-    .map((b) => b.toString(16).toUpperCase().padStart(2, "0"))
-    .join("");
-  return hex;
-}
-
-function generateCyfral(): string {
-  const num = Math.floor(Math.random() * 0x1000000);
-  return num.toString(16).toUpperCase().padStart(6, "0");
-}
-
-function generateMetakom(): string {
-  const num = Math.floor(Math.random() * 0x100000000);
-  return num.toString(16).toUpperCase().padStart(8, "0");
-}
-
-function generateKeyId(protocol: KeyProtocol): string {
-  switch (protocol) {
+function parseDeviceProtocol(protocolName: string): KeyProtocol | null {
+  switch (protocolName) {
     case "DS1990A":
-      return generateDS1990A();
+      return "DS1990A";
     case "Cyfral":
-      return generateCyfral();
+      return "Cyfral";
     case "Metakom":
-      return generateMetakom();
+      return "Metakom";
+    default:
+      return null;
   }
-}
-
-function detectProtocol(keyId: string): KeyProtocol {
-  const len = keyId.length;
-  if (len === 16) return "DS1990A";
-  if (len === 6) return "Cyfral";
-  if (len === 8) return "Metakom";
-  return "DS1990A";
 }
 
 export function KeyReader() {
@@ -73,32 +47,74 @@ export function KeyReader() {
   const [saveName, setSaveName] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [reading, setReading] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const readAbortRef = useRef<AbortController | null>(null);
 
-  const startReading = useCallback(() => {
+  useEffect(() => () => readAbortRef.current?.abort(), []);
+
+  const startReading = useCallback(async () => {
     if (reading) return;
+
+    const controller = new AbortController();
+    readAbortRef.current = controller;
     setReading(true);
     setState("detecting");
     setProtocol(null);
     setKeyId("");
     setSaveName("");
 
-    const protocolRoll = Math.random();
-    let detectedProtocol: KeyProtocol;
-    if (protocolRoll < 0.5) detectedProtocol = "DS1990A";
-    else if (protocolRoll < 0.8) detectedProtocol = "Cyfral";
-    else detectedProtocol = "Metakom";
+    try {
+      const startResponse = await deviceFetch("/api/read/start", {
+        method: "POST",
+        signal: controller.signal,
+      });
+      if (!startResponse.ok) {
+        throw new Error("Не удалось запустить чтение на ESP32");
+      }
 
-    const newKeyId = generateKeyId(detectedProtocol);
-    const actualProtocol = detectProtocol(newKeyId);
+      const deadline = Date.now() + 20_000;
+      while (Date.now() < deadline) {
+        const response = await deviceFetch("/api/read", {
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw new Error("Ошибка чтения с ESP32: HTTP " + response.status);
+        }
 
-    timerRef.current = setTimeout(() => {
-      setProtocol(actualProtocol);
-      setKeyId(newKeyId);
-      setState("success");
+        const result = (await response.json()) as {
+          valid?: boolean;
+          protocol_name?: string;
+          id_hex?: string;
+        };
+
+        if (result.valid && result.id_hex) {
+          const detectedProtocol = parseDeviceProtocol(result.protocol_name ?? "");
+          if (!detectedProtocol) {
+            throw new Error("ESP32 вернул неизвестный протокол ключа");
+          }
+
+          setProtocol(detectedProtocol);
+          setKeyId(result.id_hex.toUpperCase());
+          setState("success");
+          toast.success("Ключ считан: " + protocolLabels[detectedProtocol]);
+          return;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+
+      throw new Error("Ключ не обнаружен за 20 секунд. Проверьте контакт с DS9092.");
+    } catch (error) {
+      setState("waiting");
+      if (error instanceof Error && error.name === "AbortError") return;
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Не удалось связаться с ESP32. Проверьте адрес и разрешение локальной сети."
+      );
+    } finally {
       setReading(false);
-      toast.success(`Определён протокол: ${protocolLabels[actualProtocol]}`);
-    }, 2000);
+      readAbortRef.current = null;
+    }
   }, [reading]);
 
   const handleSave = useCallback(async () => {
@@ -111,7 +127,7 @@ export function KeyReader() {
     const toastId = toast.loading("Сохраняем ключ...");
 
     try {
-      const res = await fetch("/api/keys", {
+      const res = await deviceFetch("/api/keys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -142,7 +158,7 @@ export function KeyReader() {
   }, [protocol, keyId, saveName]);
 
   const handleRetry = useCallback(() => {
-    if (timerRef.current) clearTimeout(timerRef.current);
+    readAbortRef.current?.abort();
     setReading(false);
     setState("waiting");
     setProtocol(null);
