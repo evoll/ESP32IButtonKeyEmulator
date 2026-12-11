@@ -301,15 +301,34 @@ static void handle_keys_post(AsyncWebServerRequest* request) {
     send_json(request, 201, json);
 }
 
+static bool parse_key_index(const String& id_str, uint32_t* index_out) {
+    if (index_out == nullptr || !id_str.startsWith("idx_")) return false;
+    String numeric = id_str.substring(4);
+    if (numeric.length() == 0) return false;
+
+    for (size_t i = 0; i < numeric.length(); i++) {
+        if (numeric[i] < '0' || numeric[i] > '9') return false;
+    }
+
+    long parsed = numeric.toInt();
+    if (parsed <= 0) return false;
+    *index_out = (uint32_t)parsed;
+    return true;
+}
+
 static void handle_keys_get_one(AsyncWebServerRequest* request) {
     String id_str = request->pathArg(0);
-    int idx = id_str.substring(4).toInt();
+    uint32_t idx = 0;
+    if (!parse_key_index(id_str, &idx)) {
+        send_json(request, 400, "{\"error\":\"Некорректный ID записи\"}");
+        return;
+    }
 
     key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
     int count = key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
 
     for (int i = 0; i < count; i++) {
-        if ((int)entries[i].index == idx) {
+        if (entries[i].index == idx) {
             char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
             char* p = id_hex;
             for (uint8_t j = 0; j < entries[i].id_length; j++) {
@@ -336,9 +355,13 @@ static void handle_keys_delete(AsyncWebServerRequest* request) {
     }
 
     String id_str = request->pathArg(0);
-    int idx = id_str.substring(4).toInt();
+    uint32_t idx = 0;
+    if (!parse_key_index(id_str, &idx)) {
+        send_json(request, 400, "{\"error\":\"Некорректный ID записи\"}");
+        return;
+    }
 
-    bool ok = key_storage_delete((uint32_t)idx);
+    bool ok = key_storage_delete(idx);
     if (ok) {
         send_json(request, 200, "{\"success\":true}");
     } else {
@@ -384,19 +407,30 @@ static void handle_emulate_post(AsyncWebServerRequest* request) {
     uint8_t id_len = 0;
     for (size_t i = 0; i < key_id.length(); i += 2) {
         char hi_c = key_id[i];
-        char lo_c = (i + 1 < key_id.length()) ? key_id[i + 1] : '0';
+        char lo_c = key_id[i + 1];
         auto hex_val = [](char c) -> uint8_t {
             if (c >= '0' && c <= '9') return c - '0';
             if (c >= 'A' && c <= 'F') return c - 'A' + 10;
             if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-            return 0;
+            return 0xFF;
         };
-        id_bytes[id_len++] = (hex_val(hi_c) << 4) | hex_val(lo_c);
+        uint8_t hi = hex_val(hi_c);
+        uint8_t lo = hex_val(lo_c);
+        if (hi == 0xFF || lo == 0xFF) {
+            send_json(request, 400, "{\"error\":\"ID содержит не hex-символы\"}");
+            return;
+        }
+        id_bytes[id_len++] = (hi << 4) | lo;
     }
 
-    key_protocol_t protocol = PROTOCOL_DS1990A;
-    if (protocol_str == "Cyfral") protocol = PROTOCOL_CYFRAL;
+    key_protocol_t protocol = PROTOCOL_UNKNOWN;
+    if (protocol_str == "DS1990A") protocol = PROTOCOL_DS1990A;
+    else if (protocol_str == "Cyfral") protocol = PROTOCOL_CYFRAL;
     else if (protocol_str == "Metakom") protocol = PROTOCOL_METAKOM;
+    if (protocol == PROTOCOL_UNKNOWN) {
+        send_json(request, 400, "{\"error\":\"Неизвестный протокол\"}");
+        return;
+    }
 
     emu_key_t emu_key;
     emu_key.protocol = protocol;
