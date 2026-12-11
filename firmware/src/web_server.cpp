@@ -210,8 +210,11 @@ static void handle_keys_post(AsyncWebServerRequest* request) {
     String protocol_str = extract_string(body, protocol_start);
     String key_id = extract_string(body, keyid_start);
 
-    if (name.length() == 0 || key_id.length() == 0) {
-        send_json(request, 400, "{\"error\":\"Некорректные данные\"}");
+    if (name.length() == 0 || name.length() >= KEY_STORAGE_MAX_NAME ||
+        name.indexOf(';') >= 0 || name.indexOf(10) >= 0 ||
+        name.indexOf(13) >= 0 || name.indexOf('"') >= 0 ||
+        name.indexOf(92) >= 0) {
+        send_json(request, 400, "{\"error\":\"Некорректное название ключа\"}");
         return;
     }
 
