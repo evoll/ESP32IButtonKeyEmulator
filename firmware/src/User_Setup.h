@@ -35,6 +35,7 @@
 #define TFT_DC   46   // Data/Command control pin
 #define TFT_RST  -1   // Reset tied to board reset (Freenove preset)
 #define TFT_BL   45   // LED back-light control pin
+#define TOUCH_CS -1    // No TFT_eSPI resistive touch; FT6336U is handled separately
 
 #define TFT_BACKLIGHT_ON HIGH
 

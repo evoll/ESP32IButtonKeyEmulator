@@ -203,21 +203,6 @@ static void emulate_metakom() {
     }
 }
 
-static uint8_t calc_crc8(const uint8_t* data, uint8_t len) {
-    uint8_t crc = 0;
-    for (uint8_t i = 0; i < len; i++) {
-        crc ^= data[i];
-        for (uint8_t j = 0; j < 8; j++) {
-            if (crc & 1) {
-                crc = (crc >> 1) ^ 0x8C;
-            } else {
-                crc >>= 1;
-            }
-        }
-    }
-    return crc;
-}
-
 void emu_task() {
     if (!has_key) return;
 

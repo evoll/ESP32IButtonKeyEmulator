@@ -57,15 +57,6 @@ static const blank_info_t BLANK_INFO[BLANK_COUNT] = {
 
 static OneWire ds(DS9092_PIN);
 
-static bool wait_for_presence(uint16_t timeout_ms) {
-    uint32_t start = millis();
-    while (millis() - start < timeout_ms) {
-        if (ds.reset()) return true;
-        delay(10);
-    }
-    return false;
-}
-
 static void pull_low() {
     pinMode(DS9092_PIN, OUTPUT);
     digitalWrite(DS9092_PIN, LOW);
@@ -73,39 +64,6 @@ static void pull_low() {
 
 static void release_line() {
     pinMode(DS9092_PIN, INPUT_PULLUP);
-}
-
-static void write_bit_timed(int bit, uint8_t t_slot_us) {
-    pull_low();
-    delayMicroseconds(bit ? t_slot_us / 2 : t_slot_us);
-    release_line();
-    delayMicroseconds(bit ? t_slot_us / 2 : t_slot_us / 3);
-}
-
-static void write_byte_timed(uint8_t byte, uint8_t t_slot_us) {
-    for (int i = 0; i < 8; i++) {
-        write_bit_timed((byte >> i) & 1, t_slot_us);
-    }
-}
-
-static void delay_prog_ms(uint16_t ms) {
-    if (ms > 0) delay(ms);
-}
-
-static bool format_id_short(const uint8_t* id, uint8_t len, char* out, uint8_t out_size) {
-    char* p = out;
-    uint8_t remaining = out_size;
-    for (uint8_t i = 0; i < len && remaining > 3; i++) {
-        if (i > 0) {
-            *p++ = ':';
-            remaining--;
-        }
-        int n = snprintf(p, remaining, "%02X", id[i]);
-        if (n < 0 || (uint8_t)n >= remaining) break;
-        p += n;
-        remaining -= (uint8_t)n;
-    }
-    return true;
 }
 
 static bool verify_write(const uint8_t* expected, uint8_t len) {
@@ -138,7 +96,7 @@ static bool write_scratchpad_generic(const uint8_t* id, uint8_t len,
 
     if (!ds.reset()) {
         snprintf(current_write.error_msg, sizeof(current_write.error_msg),
-                 "Ошибка: нет подтверждения после записи scratchpad");
+                 "Нет подтверждения записи scratchpad");
         return false;
     }
 
@@ -169,10 +127,6 @@ static bool write_scratchpad_ds1990a(const uint8_t* id, uint8_t len) {
 
 static bool write_scratchpad_short_tpdl(const uint8_t* id, uint8_t len) {
     return write_scratchpad_generic(id, len, 0x00, 0x00, 30, 10, false);
-}
-
-static bool write_scratchpad_strong_pullup(const uint8_t* id, uint8_t len, uint16_t t_prog_ms) {
-    return write_scratchpad_generic(id, len, 0x00, 0x00, 60, t_prog_ms, true);
 }
 
 static bool write_scratchpad_ds1996l(const uint8_t* id, uint8_t len) {

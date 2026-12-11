@@ -39,9 +39,8 @@ static lv_indev_drv_t indev_drv;
 static TFT_eSPI tft = TFT_eSPI();
 // Freenove FT6336U capacitive touch controller (I2C).
 static FT6336U touch_controller(TOUCH_SDA, TOUCH_SCL, TOUCH_RST, TOUCH_INT);
-// Touch availability flag. The FT6336U driver's readByte() has no timeout and
-// would block forever if the controller is absent, so touch is probed once and
-// disabled if the chip does not acknowledge.
+// Touch availability flag. The local FT6336U driver bounds I2C retries; the
+// initial probe disables touch when the controller is not detected.
 static bool touch_available = false;
 
 // LVGL display flush callback
