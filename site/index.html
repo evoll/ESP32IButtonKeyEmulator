@@ -86,7 +86,12 @@
       <div class="installer-card">
         <div class="installer-header"><span class="status-badge"><i class="dot green"></i> ОФИЦИАЛЬНЫЙ INSTALLER</span><span class="version" id="version">Загрузка версии…</span></div>
         <div class="usb-illustration"><div class="usb-icon">⇄</div><div><b>Freenove ESP32-S3 FNK0104B</b><small>Подключите устройство к USB</small></div></div>
-        <div id="installer-host" class="installer-host"><span class="install-message">Проверка доступности актуальной прошивки…</span></div>
+        <div class="connection-panel">
+          <div class="connection-status" id="device-status" role="status" aria-live="polite"><i class="dot blue"></i><span>Устройство не подключено</span></div>
+          <button type="button" class="button primary connect-button" id="connect-device">Подключить устройство <span>↗</span></button>
+          <p class="connection-help" id="connection-help">Сначала выберите USB-порт. После успешного подключения станет доступна отдельная кнопка прошивки.</p>
+        </div>
+        <div id="installer-host" class="installer-host"><span class="install-message">Загрузка установщика…</span></div>
         
         <p class="checksum" id="checksum"></p>
         <p class="installer-note">Прошивка заменяет содержимое Flash-памяти. Убедитесь, что выбрана плата ESP32-S3 FNK0104B. Данные на физической microSD-карте не затрагиваются.</p>
@@ -120,12 +125,33 @@
     const installerHost = document.getElementById("installer-host");
     const releaseVersion = document.getElementById("version");
     const checksum = document.getElementById("checksum");
+    const connectButton = document.getElementById("connect-device");
+    const deviceStatus = document.getElementById("device-status");
+    const connectionHelp = document.getElementById("connection-help");
+    let selectedPort = null;
+    let flashButton = null;
+
+    function setDeviceStatus(connected, message, detail = "") {
+      deviceStatus.classList.toggle("is-connected", connected);
+      deviceStatus.innerHTML = '<i class="dot ' + (connected ? "green" : "blue") + '"></i><span></span>';
+      deviceStatus.querySelector("span").textContent = message;
+      connectionHelp.textContent = detail;
+      if (flashButton) flashButton.hidden = !connected;
+      connectButton.textContent = connected ? "Устройство подключено · сменить порт" : "Подключить устройство";
+      connectButton.disabled = false;
+    }
 
     function showNoFirmware() {
-      releaseVersion.textContent = "Ожидает первый релиз";
+      releaseVersion.textContent = "Прошивка недоступна";
       checksum.textContent = "";
-      installerHost.innerHTML =
-        '<span class="install-message">Готовая прошивка появится здесь после публикации первого GitHub Release.</span>';
+      installerHost.innerHTML = '<span class="install-message error">Не удалось загрузить метаданные опубликованной прошивки. Повторите загрузку страницы позже.</span>';
+      connectButton.disabled = true;
+      connectionHelp.textContent = "Установщик станет доступен после публикации корректного GitHub Release.";
+    }
+
+    function showUnsupported(message) {
+      setDeviceStatus(false, "Web Serial недоступен", message);
+      connectButton.disabled = true;
     }
 
     function showInstaller(release) {
@@ -136,43 +162,76 @@
       const installer = document.createElement("esp-web-install-button");
       installer.setAttribute("manifest", "firmware/manifest.json");
 
-      const activate = document.createElement("button");
-      activate.slot = "activate";
-      activate.className = "button primary install-button";
-      activate.innerHTML = 'Подключить и прошить <span>→</span>';
-      installer.appendChild(activate);
+      flashButton = document.createElement("button");
+      flashButton.type = "button";
+      flashButton.slot = "activate";
+      flashButton.className = "button primary install-button";
+      flashButton.innerHTML = 'Прошить устройство <span>→</span>';
+      flashButton.hidden = true;
+      installer.appendChild(flashButton);
 
       const unsupported = document.createElement("span");
       unsupported.slot = "unsupported";
       unsupported.className = "install-message error";
-      unsupported.textContent = "Браузер не поддерживает Web Serial. Откройте страницу в Chrome или Edge на компьютере.";
+      unsupported.textContent = "Этот браузер не предоставляет Web Serial/WebUSB. Используйте актуальный Chrome или Edge на компьютере.";
       installer.appendChild(unsupported);
 
       const notAllowed = document.createElement("span");
       notAllowed.slot = "not-allowed";
       notAllowed.className = "install-message error";
-      notAllowed.textContent = "Для прошивки откройте страницу по HTTPS и разрешите доступ к последовательному порту.";
+      notAllowed.textContent = "Для прошивки откройте сайт по HTTPS и разрешите браузеру доступ к USB/последовательному порту.";
       installer.appendChild(notAllowed);
 
-      const manual = document.createElement("a");
-      manual.className = "manual-link";
-      manual.href = "firmware.bin";
-      manual.download = "";
-      manual.textContent = "Скачать firmware.bin вручную ↗";
-
-      installerHost.replaceChildren(installer, manual);
+      installerHost.replaceChildren(installer);
+      if (!("serial" in navigator) && !("usb" in navigator)) {
+        showUnsupported("Откройте страницу в Chrome или Edge на компьютере через HTTPS.");
+      } else {
+        setDeviceStatus(false, "Устройство не подключено", "Нажмите «Подключить устройство» и выберите порт платы FNK0104B.");
+      }
     }
+
+    connectButton.addEventListener("click", async () => {
+      if (!("serial" in navigator)) {
+        showUnsupported("Web Serial API не обнаружен. Используйте Chrome или Edge на компьютере.");
+        return;
+      }
+      connectButton.disabled = true;
+      setDeviceStatus(false, "Ожидание выбора USB-порта…", "Выберите последовательный порт платы в системном окне браузера.");
+      try {
+        const port = await navigator.serial.requestPort();
+        selectedPort = port;
+        port.addEventListener("disconnect", () => {
+          if (selectedPort === port) {
+            selectedPort = null;
+            setDeviceStatus(false, "Устройство отключено", "Подключите плату и выберите порт повторно.");
+          }
+        });
+        const info = port.getInfo ? port.getInfo() : {};
+        const usbLabel = info.usbVendorId ? "USB VID " + info.usbVendorId.toString(16).padStart(4, "0").toUpperCase() : "Последовательный порт выбран";
+        setDeviceStatus(true, "Устройство подключено", usbLabel + ". Теперь нажмите «Прошить устройство». В диалоге ESP Web Tools выберите этот же порт.");
+      } catch (error) {
+        if (error && error.name === "NotFoundError") {
+          setDeviceStatus(false, "Порт не выбран", "Выбор порта отменён. Нажмите кнопку подключения, чтобы повторить.");
+        } else {
+          setDeviceStatus(false, "Не удалось подключить устройство", error?.message || "Проверьте USB-кабель и разрешения браузера.");
+        }
+      } finally {
+        connectButton.disabled = false;
+      }
+    });
 
     fetch("firmware/release.json", { cache: "no-store" })
       .then((response) => response.ok ? response.json() : Promise.reject(new Error("release metadata missing")))
       .then((release) => {
         if (!release.version || !release.sha256 || !release.imageSize) {
-          showNoFirmware();
-          return;
+          throw new Error("release metadata is incomplete");
         }
         showInstaller(release);
       })
-      .catch(showNoFirmware);
+      .catch((error) => {
+        console.error("Firmware metadata could not be loaded:", error);
+        showNoFirmware();
+      });
   </script>
 </body>
 </html>
