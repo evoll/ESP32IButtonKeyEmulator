@@ -13,12 +13,14 @@ interface Settings {
   batteryIndicator: boolean;
   searchBar: boolean;
   virtualKeyboard: boolean;
+  deviceBaseUrl: string;
 }
 
 const defaultSettings: Settings = {
   batteryIndicator: true,
   searchBar: true,
   virtualKeyboard: true,
+  deviceBaseUrl: "http://192.168.4.1",
 };
 
 const STORAGE_KEY = "settings";
@@ -36,7 +38,14 @@ function loadSettings(): Settings {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultSettings;
     const parsed = JSON.parse(raw);
-    return { ...defaultSettings, ...parsed };
+    return {
+      ...defaultSettings,
+      ...parsed,
+      deviceBaseUrl:
+        typeof parsed.deviceBaseUrl === "string"
+          ? parsed.deviceBaseUrl
+          : defaultSettings.deviceBaseUrl,
+    };
   } catch {
     return defaultSettings;
   }
