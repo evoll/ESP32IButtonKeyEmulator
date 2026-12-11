@@ -6,6 +6,8 @@
 #include <esp_heap_caps.h>
 #include <esp_system.h>
 #include <esp_attr.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 
 #include "FT6336U.h"
 #include "ui_screens.h"
@@ -306,6 +308,20 @@ void setup() {
 }
 
 void loop() {
+    // Track the minimum free stack of Arduino's loopTask while interacting
+    // with LVGL. This makes stack pressure observable before the canary trips.
+    static uint32_t last_stack_report_ms = 0;
+    const uint32_t now_ms = millis();
+    if (now_ms - last_stack_report_ms >= 2000) {
+        last_stack_report_ms = now_ms;
+        const UBaseType_t free_stack_words = uxTaskGetStackHighWaterMark(nullptr);
+        const uint32_t free_stack_bytes = free_stack_words * sizeof(StackType_t);
+        Serial.printf("[DIAG] loopTask stack low-water: %lu bytes free (%lu words)\\n",
+            (unsigned long)free_stack_bytes, (unsigned long)free_stack_words);
+        if (free_stack_bytes < 1024) {
+            Serial.println("[DIAG] WARNING: loopTask stack margin below 1 KiB");
+        }
+    }
     // Poll joystick + SET/RST inputs and dispatch events
     joystick_loop();
 
