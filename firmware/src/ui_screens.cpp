@@ -3,6 +3,8 @@
 #include <Preferences.h>
 #include <string.h>
 
+static void configure_screen_root(lv_obj_t* screen);
+
 // Generated from pinned Noto Sans sources by firmware/scripts/generate_fonts.py.
 // Montserrat remains the fallback for LVGL symbol glyphs.
 LV_FONT_DECLARE(ui_font_cyrillic_12);
