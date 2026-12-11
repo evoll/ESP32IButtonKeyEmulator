@@ -615,7 +615,7 @@ void web_server_init() {
     server.on("/api/battery", HTTP_OPTIONS, send_cors);
 
     server.on("/", HTTP_GET, [](AsyncWebServerRequest* request) {
-        AsyncWebServerResponse* response = request->beginResponse_P(200, "text/html", INDEX_HTML);
+        AsyncWebServerResponse* response = request->beginResponse(200, "text/html", INDEX_HTML);
         response->addHeader("Access-Control-Allow-Origin", "*");
         request->send(response);
     });
@@ -627,7 +627,7 @@ void web_server_init() {
             response->addHeader("Access-Control-Allow-Origin", "*");
             request->send(response);
         } else {
-            AsyncWebServerResponse* response = request->beginResponse_P(200, "text/html", INDEX_HTML);
+            AsyncWebServerResponse* response = request->beginResponse(200, "text/html", INDEX_HTML);
             response->addHeader("Access-Control-Allow-Origin", "*");
             request->send(response);
         }
