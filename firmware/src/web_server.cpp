@@ -102,14 +102,6 @@ static void handle_keys_get(AsyncWebServerRequest* request) {
         char id_str[32];
         snprintf(id_str, sizeof(id_str), "idx_%lu", (unsigned long)entries[i].index);
 
-        char created[32];
-        if (entries[i].timestamp > 0) {
-            unsigned long epoch = entries[i].timestamp;
-            snprintf(created, sizeof(created), "%lu", epoch);
-        } else {
-            snprintf(created, sizeof(created), "null");
-        }
-
         json += "{\"id\":\"";
         json += id_str;
         json += "\",\"name\":\"";
@@ -118,7 +110,8 @@ static void handle_keys_get(AsyncWebServerRequest* request) {
         json += proto_name;
         json += "\",\"keyId\":\"";
         json += id_hex;
-        json += "\",\"createdAt\":\"2025-08-01T00:00:00Z\"";
+        json += "\",\"createdAt\":null,\"uptimeSeconds\":";
+        json += String((unsigned long)entries[i].timestamp);
         json += "}";
     }
     json += "]";
@@ -263,7 +256,7 @@ static void handle_keys_get_one(AsyncWebServerRequest* request) {
 
             char json[512];
             snprintf(json, sizeof(json),
-                "{\"id\":\"idx_%u\",\"name\":\"%s\",\"protocol\":\"%s\",\"keyId\":\"%s\"}",
+                "{\"id\":\"idx_%lu\",\"name\":\"%s\",\"protocol\":\"%s\",\"keyId\":\"%s\"}",
                 (unsigned long)entries[i].index, entries[i].name,
                 protocol_to_string(entries[i].protocol), id_hex);
             send_json(request, 200, json);
