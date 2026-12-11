@@ -296,6 +296,9 @@ void loop() {
     // Handle LVGL tasks
     lv_task_handler();
 
+    // Advance the iButton writer state machine without blocking the HTTP server.
+    writer_update();
+
     // Run emulation task when emulation is active
     emu_task();
 
