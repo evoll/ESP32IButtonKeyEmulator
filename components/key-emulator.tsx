@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import type { IButtonKey } from "@/lib/models";
+import { deviceFetch } from "@/lib/device-client";
 
 const protocolIcons: Record<string, typeof Fingerprint> = {
   DS1990A: Fingerprint,
@@ -41,41 +42,77 @@ export function KeyEmulator({ keyId }: { keyId: string }) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    fetch(`/api/keys/${keyId}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("Ключ не найден");
-        return res.json();
-      })
-      .then((data: IButtonKey) => {
-        setKey(data);
+    const controller = new AbortController();
+
+    async function activateEmulation() {
+      try {
+        const response = await deviceFetch("/api/keys/" + encodeURIComponent(keyId), {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Ключ не найден в библиотеке ESP32");
+        const loadedKey = (await response.json()) as IButtonKey;
+
+        const emulationResponse = await deviceFetch("/api/emulate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            keyId: loadedKey.keyId,
+            protocol: loadedKey.protocol,
+          }),
+          signal: controller.signal,
+        });
+        if (!emulationResponse.ok) {
+          throw new Error("ESP32 не смог запустить эмуляцию");
+        }
+
+        setKey(loadedKey);
         setState("active");
-        toast.success("Режим эмуляции активирован");
-      })
-      .catch(() => {
-        toast.error("Не удалось загрузить ключ");
+        toast.success("Эмуляция запущена на ESP32");
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+        toast.error(
+          error instanceof Error ? error.message : "Не удалось подключиться к ESP32"
+        );
         router.push("/library");
-      });
+      }
+    }
+
+    activateEmulation();
     return () => {
+      controller.abort();
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [keyId, router]);
 
-  const handleSimulateRead = useCallback(() => {
-    if (!key) return;
-    setReaderResponse(null);
+  const handleSimulateRead = useCallback(async () => {
+    try {
+      const response = await deviceFetch("/api/emulate");
+      if (!response.ok) throw new Error("Не удалось получить состояние эмуляции");
+      const status = (await response.json()) as { active?: boolean };
+      setReaderResponse(
+        status.active
+          ? "Эмуляция активна; ожидается запрос внешнего считывателя."
+          : "Эмуляция выключена на устройстве."
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Ошибка связи с ESP32"
+      );
+    }
+  }, []);
 
-    const id = toast.loading("Считыватель запрашивает ключ...");
-
-    timerRef.current = setTimeout(() => {
-      setReaderResponse(key.keyId);
-      toast.success("Считыватель распознал ключ", { id });
-    }, 1500);
-  }, [key]);
-
-  const handleStopEmulation = useCallback(() => {
-    setState("inactive");
-    toast.success("Режим эмуляции выключен");
-    setTimeout(() => router.push("/library"), 800);
+  const handleStopEmulation = useCallback(async () => {
+    try {
+      const response = await deviceFetch("/api/emulate", { method: "DELETE" });
+      if (!response.ok) throw new Error("ESP32 не подтвердил остановку эмуляции");
+      setState("inactive");
+      toast.success("Эмуляция остановлена");
+      setTimeout(() => router.push("/library"), 800);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Не удалось остановить эмуляцию"
+      );
+    }
   }, [router]);
 
   if (state === "loading") {
@@ -202,10 +239,10 @@ export function KeyEmulator({ keyId }: { keyId: string }) {
                   <Button
                     onClick={handleSimulateRead}
                     className="w-full"
-                    disabled={!!readerResponse}
+                    
                   >
                     <RefreshCw className="mr-2 h-4 w-4" />
-                    Запросить ключ со считывателя
+                    Проверить состояние ESP32
                   </Button>
 
                   {readerResponse && (
@@ -215,12 +252,12 @@ export function KeyEmulator({ keyId }: { keyId: string }) {
                           Успешно
                         </Badge>
                         <span className="text-sm font-medium">
-                          Считыватель распознал ключ
+                          Статус эмуляции
                         </span>
                       </div>
                       <div className="flex items-center justify-between rounded bg-emerald-100/50 px-3 py-2">
                         <span className="text-xs font-medium text-emerald-600">
-                          Получен ID
+                          Состояние устройства
                         </span>
                         <code className="font-mono text-sm tracking-wider text-emerald-800">
                           {readerResponse}
