@@ -82,6 +82,8 @@ static lv_obj_t* write_library_search_keyboard = nullptr;
 static lv_obj_t* library_list = nullptr;
 // Persistent storage keeps event user_data valid and avoids a large loopTask stack frame.
 static key_storage_entry_t library_entries[KEY_STORAGE_MAX_KEYS];
+// Reused by the emulation/write library dialogs; never allocate the full key list on loopTask stack.
+static key_storage_entry_t modal_library_entries[KEY_STORAGE_MAX_KEYS];
 static lv_obj_t* library_status_label = nullptr;
 static lv_obj_t* library_empty_label = nullptr;
 static lv_obj_t* library_search_textarea = nullptr;
@@ -641,8 +643,14 @@ static void emu_library_refresh() {
 
     lv_obj_clean(emu_library_container);
 
-    key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
-    int count = key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
+    if (!key_storage_available()) {
+        lv_obj_t* unavailable = lv_label_create(emu_library_container);
+        lv_label_set_text(unavailable, ui_translate("SD-карта не найдена"));
+        lv_obj_set_style_text_font(unavailable, &ui_font_cyrillic_12, 0);
+        lv_obj_center(unavailable);
+        return;
+    }
+    int count = key_storage_load_all(modal_library_entries, KEY_STORAGE_MAX_KEYS);
 
     const char* search_text = "";
     if (emu_library_search_textarea != nullptr) {
@@ -667,7 +675,7 @@ static void emu_library_refresh() {
     int indices[KEY_STORAGE_MAX_KEYS];
 
     for (int i = 0; i < count; i++) {
-        if (!has_search || str_contains_ignore_case(entries[i].name, search_text)) {
+        if (!has_search || str_contains_ignore_case(modal_library_entries[i].name, search_text)) {
             indices[display_count] = i;
             display_count++;
         }
@@ -685,7 +693,7 @@ static void emu_library_refresh() {
     }
 
     for (int row_idx = 0; row_idx < display_count; row_idx++) {
-        key_storage_entry_t* entry = &entries[indices[row_idx]];
+        key_storage_entry_t* entry = &modal_library_entries[indices[row_idx]];
 
         lv_obj_t* btn = lv_btn_create(emu_library_container);
         lv_obj_set_size(btn, 270, row_h - 2);
@@ -1406,8 +1414,14 @@ static void write_library_refresh() {
 
     lv_obj_clean(write_library_list_container);
 
-    key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
-    int count = key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
+    if (!key_storage_available()) {
+        lv_obj_t* unavailable = lv_label_create(write_library_list_container);
+        lv_label_set_text(unavailable, ui_translate("SD-карта не найдена"));
+        lv_obj_set_style_text_font(unavailable, &ui_font_cyrillic_12, 0);
+        lv_obj_center(unavailable);
+        return;
+    }
+    int count = key_storage_load_all(modal_library_entries, KEY_STORAGE_MAX_KEYS);
 
     const char* search_text = "";
     if (write_library_search_textarea != nullptr) {
@@ -1431,7 +1445,7 @@ static void write_library_refresh() {
     int indices[KEY_STORAGE_MAX_KEYS];
 
     for (int i = 0; i < count; i++) {
-        if (!has_search || str_contains_ignore_case(entries[i].name, search_text)) {
+        if (!has_search || str_contains_ignore_case(modal_library_entries[i].name, search_text)) {
             indices[display_count] = i;
             display_count++;
         }
@@ -1448,7 +1462,7 @@ static void write_library_refresh() {
     }
 
     for (int row_idx = 0; row_idx < display_count; row_idx++) {
-        key_storage_entry_t* entry = &entries[indices[row_idx]];
+        key_storage_entry_t* entry = &modal_library_entries[indices[row_idx]];
 
         lv_obj_t* btn = lv_btn_create(write_library_list_container);
         lv_obj_set_size(btn, 280, row_h - 2);
