@@ -70,6 +70,7 @@ static void handle_health(AsyncWebServerRequest* request) {
     snprintf(json, sizeof(json),
         "{\"status\":\"ok\",\"database\":\"%s\",\"mode\":\"%s\",\"ip\":\"%s\",\"timestamp\":%lu}",
         key_storage_available() ? "connected" : "disconnected",
+        key_storage_available() ? "sd-or-flash" : "unavailable",
         key_storage_available() ? "fullstack" : "static",
         wifi_ip,
         millis() / 1000);
