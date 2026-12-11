@@ -80,6 +80,9 @@ static lv_timer_t* library_timer = nullptr;
 // Rebuild filtered lists after the LVGL button-matrix event has unwound.
 // Synchronous lv_obj_clean()/recreation inside VALUE_CHANGED can exhaust the
 // Arduino loopTask stack when the virtual keyboard is used for searching.
+static void emu_library_refresh();
+static void write_library_refresh();
+
 static lv_timer_t* emu_search_debounce_timer = nullptr;
 static lv_timer_t* library_search_debounce_timer = nullptr;
 static lv_timer_t* write_search_debounce_timer = nullptr;
