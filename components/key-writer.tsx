@@ -128,13 +128,42 @@ export function KeyWriter({
 
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.error || "Ошибка записи");
+        throw new Error(err.error || "Ошибка запуска записи");
       }
 
-      const data = await res.json();
-      setWrittenKeyId(data.writtenKeyId);
+      const started = (await res.json()) as { writtenKeyId?: string };
+      const deadline = Date.now() + 15_000;
+      let completed = false;
+
+      while (Date.now() < deadline) {
+        const statusResponse = await deviceFetch("/api/write/status");
+        if (!statusResponse.ok) {
+          throw new Error("Не удалось получить состояние записи");
+        }
+
+        const status = (await statusResponse.json()) as {
+          state?: string;
+          error?: string;
+        };
+
+        if (status.state === "success") {
+          completed = true;
+          break;
+        }
+        if (status.state === "error") {
+          throw new Error(status.error || "ESP32 сообщил об ошибке записи");
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+
+      if (!completed) {
+        throw new Error("Истекло время ожидания завершения записи");
+      }
+
+      setWrittenKeyId(started.writtenKeyId ?? clean);
       setState("success");
-      toast.success("Ключ успешно записан на таблетку!", { id: toastId });
+      toast.success("ESP32 подтвердил завершение записи", { id: toastId });
     } catch (err) {
       setState("error");
       toast.error(
