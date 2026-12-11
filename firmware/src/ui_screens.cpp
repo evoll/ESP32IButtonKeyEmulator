@@ -645,7 +645,7 @@ static void emu_library_refresh() {
 
     if (!key_storage_available()) {
         lv_obj_t* unavailable = lv_label_create(emu_library_container);
-        lv_label_set_text(unavailable, ui_translate("SD-карта не найдена"));
+        lv_label_set_text(unavailable, ui_translate("Хранилище недоступно"));
         lv_obj_set_style_text_font(unavailable, &ui_font_cyrillic_12, 0);
         lv_obj_center(unavailable);
         return;
@@ -912,12 +912,12 @@ void ui_library_refresh() {
 
     if (!key_storage_available()) {
         lv_obj_t* unavailable = lv_label_create(library_list);
-        lv_label_set_text(unavailable, ui_translate("SD-карта не найдена"));
+        lv_label_set_text(unavailable, ui_translate("Хранилище недоступно"));
         lv_obj_set_style_text_font(unavailable, &ui_font_cyrillic_14, 0);
         lv_obj_set_style_text_color(unavailable, lv_color_hex(0x9E9E9E), 0);
         lv_obj_center(unavailable);
         if (library_status_label != nullptr) {
-            lv_label_set_text(library_status_label, ui_translate("SD-карта не найдена"));
+            lv_label_set_text(library_status_label, ui_translate("Хранилище недоступно"));
         }
         return;
     }
@@ -1416,7 +1416,7 @@ static void write_library_refresh() {
 
     if (!key_storage_available()) {
         lv_obj_t* unavailable = lv_label_create(write_library_list_container);
-        lv_label_set_text(unavailable, ui_translate("SD-карта не найдена"));
+        lv_label_set_text(unavailable, ui_translate("Хранилище недоступно"));
         lv_obj_set_style_text_font(unavailable, &ui_font_cyrillic_12, 0);
         lv_obj_center(unavailable);
         return;
@@ -2014,7 +2014,7 @@ void ui_create_library_screen() {
     library_empty_label = empty_lbl;
 
     if (!key_storage_available()) {
-        lv_label_set_text(library_status_label, ui_translate("SD-карта не найдена"));
+        lv_label_set_text(library_status_label, ui_translate("Хранилище недоступно"));
         lv_obj_set_style_text_color(library_status_label, lv_color_hex(0xC62828), 0);
     } else {
         ui_library_refresh();
