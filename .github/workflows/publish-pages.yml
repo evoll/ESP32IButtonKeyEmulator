@@ -1,13 +1,13 @@
 name: Publish project website
 
 on:
+# A release event fires before a tag-triggered firmware workflow has uploaded its assets.
+# firmware-release.yml dispatches this workflow after the complete image is attached.
   push:
     branches: [main]
     paths:
       - "site/**"
       - ".github/workflows/publish-pages.yml"
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
