@@ -37,6 +37,7 @@ void ui_emulate_set_key(const emu_key_t* key);
 void ui_emulate_stop();
 
 void ui_write_start();
+void ui_write_update();
 void ui_write_set_key(const key_storage_entry_t* entry);
 
 void ui_library_refresh();
