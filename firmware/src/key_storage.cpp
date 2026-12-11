@@ -87,31 +87,6 @@ static int hex_to_bytes(const char* hex, uint8_t* out, uint8_t max_len) {
     return byte_count;
 }
 
-static void timestamp_to_date(uint32_t ts, char* out, size_t out_size) {
-    if (ts == 0) {
-        snprintf(out, out_size, "unknown");
-        return;
-    }
-    unsigned long days = ts / 86400UL;
-    int y = 1970;
-    while (true) {
-        int days_in_year = (y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)) ? 366 : 365;
-        if (days < (unsigned long)days_in_year) break;
-        days -= days_in_year;
-        y++;
-    }
-    static const int mdays[12] = {31,28,31,30,31,30,31,31,30,31,30,31};
-    int m = 0;
-    for (int i = 0; i < 12; i++) {
-        int dim = mdays[i];
-        if (i == 1 && (y % 4 == 0 && (y % 100 != 0 || y % 400 == 0))) dim = 29;
-        if (days < (unsigned long)dim) break;
-        days -= dim;
-        m++;
-    }
-    snprintf(out, out_size, "%04d-%02d-%02d", y, m + 1, (int)(days + 1));
-}
-
 bool key_storage_save(const char* name, key_protocol_t protocol, const uint8_t* id, uint8_t id_length) {
     if (!sd_available || name == nullptr || id == nullptr ||
         name[0] == '\0' || strlen(name) >= KEY_STORAGE_MAX_NAME ||
@@ -133,10 +108,10 @@ bool key_storage_save(const char* name, key_protocol_t protocol, const uint8_t* 
         return false;
     }
 
-    f.printf("%u;%s;%d;%s;%u;%u\n", idx, name, (int)protocol, id_hex, id_length, ts);
+    f.printf("%lu;%s;%d;%s;%u;%lu\n", (unsigned long)idx, name, (int)protocol, id_hex, (unsigned)id_length, (unsigned long)ts);
     f.close();
 
-    Serial.printf("Key saved: idx=%u, name=%s, protocol=%d, id=%s\n", idx, name, protocol, id_hex);
+    Serial.printf("Key saved: idx=%lu, name=%s, protocol=%d, id=%s\n", (unsigned long)idx, name, (int)protocol, id_hex);
     return true;
 }
 
@@ -213,6 +188,15 @@ bool key_storage_delete(uint32_t index) {
     key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
     int count = key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
 
+    bool found = false;
+    for (int i = 0; i < count; i++) {
+        if (entries[i].index == index) {
+            found = true;
+            break;
+        }
+    }
+    if (!found) return false;
+
     File f = SD.open(KEY_STORAGE_FILE, FILE_WRITE);
     if (!f) return false;
 
@@ -224,16 +208,16 @@ bool key_storage_delete(uint32_t index) {
 
         char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
         bytes_to_hex(entries[i].id, entries[i].id_length, id_hex);
-        f.printf("%u;%s;%d;%s;%u;%u\n",
-                 entries[i].index, entries[i].name,
+        f.printf("%lu;%s;%d;%s;%u;%lu\n",
+                 (unsigned long)entries[i].index, entries[i].name,
                  (int)entries[i].protocol, id_hex,
-                 entries[i].id_length, entries[i].timestamp);
+                 (unsigned)entries[i].id_length, (unsigned long)entries[i].timestamp);
         saved++;
     }
 
     f.close();
 
-    Serial.printf("Key deleted: idx=%u, remaining=%d\n", index, saved);
+    Serial.printf("Key deleted: idx=%lu, remaining=%d\n", (unsigned long)index, saved);
     return true;
 }
 
