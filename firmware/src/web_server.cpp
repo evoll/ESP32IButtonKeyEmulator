@@ -68,9 +68,9 @@ static void handle_battery(AsyncWebServerRequest* request) {
 static void handle_health(AsyncWebServerRequest* request) {
     char json[256];
     snprintf(json, sizeof(json),
-        "{\"status\":\"ok\",\"database\":\"%s\",\"mode\":\"%s\",\"ip\":\"%s\",\"timestamp\":%lu}",
+        "{\"status\":\"ok\",\"database\":\"%s\",\"storage\":\"%s\",\"mode\":\"%s\",\"ip\":\"%s\",\"timestamp\":%lu}",
         key_storage_available() ? "connected" : "disconnected",
-        key_storage_available() ? "sd-or-flash" : "unavailable",
+        key_storage_backend(),
         key_storage_available() ? "fullstack" : "static",
         wifi_ip,
         millis() / 1000);
