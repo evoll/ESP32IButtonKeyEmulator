@@ -58,9 +58,14 @@ export function EmulatePageClient() {
     try {
       const response = await deviceFetch("/api/keys");
       if (!response.ok) throw new Error("Не удалось загрузить библиотеку ESP32");
-      const data = (await response.json()) as IButtonKey[];
+      const data = (await response.json()) as Array<
+        IButtonKey & { uptimeSeconds?: number }
+      >;
+      const recent = [...data].sort(
+        (a, b) => (b.uptimeSeconds ?? 0) - (a.uptimeSeconds ?? 0)
+      );
       setAllKeys(data);
-      setRecentKeys(data.slice(0, 3));
+      setRecentKeys(recent.slice(0, 3));
       toast.success("Загружено ключей с ESP32: " + data.length);
     } catch (error) {
       toast.error(
