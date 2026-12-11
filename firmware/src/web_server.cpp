@@ -10,10 +10,24 @@
 #include <WiFi.h>
 #include <AsyncTCP.h>
 #include <ESPAsyncWebServer.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/portmacro.h>
+#include <string.h>
 
 static AsyncWebServer server(80);
 static bool wifi_connected = false;
 static char wifi_ip[16] = "0.0.0.0";
+
+static portMUX_TYPE api_state_mux = portMUX_INITIALIZER_UNLOCKED;
+static volatile bool pending_read_start = false;
+static volatile bool read_start_processing = false;
+static volatile bool pending_write_start = false;
+static volatile bool write_start_processing = false;
+static volatile bool pending_write_error = false;
+static uint8_t pending_write_id[IBUTTON_ID_MAX_BYTES] = {0};
+static uint8_t pending_write_id_length = 0;
+static key_protocol_t pending_write_protocol = PROTOCOL_UNKNOWN;
+static blank_type_t pending_write_blank = BLANK_UNKNOWN;
 
 static const char* AP_SSID = "iButton-Emulator";
 static const char* AP_PASS = "12345678";
@@ -58,17 +72,33 @@ static void handle_health(AsyncWebServerRequest* request) {
 }
 
 static void handle_read_start(AsyncWebServerRequest* request) {
-    if (writer_is_busy()) {
-        send_json(request, 503, "{\"error\":\"Устройство занято записью\"}");
+    bool accepted = false;
+    portENTER_CRITICAL(&api_state_mux);
+    if (!writer_is_busy() && !pending_write_start && !write_start_processing &&
+        !pending_read_start && !read_start_processing) {
+        pending_read_start = true;
+        accepted = true;
+    }
+    portEXIT_CRITICAL(&api_state_mux);
+
+    if (!accepted) {
+        send_json(request, 503, "{\"error\":\"Устройство занято\"}");
         return;
     }
-    // Clear the previous result so clients cannot mistake an old key for a new read.
-    ibutton_clear_last_result();
-    ui_show_screen(SCREEN_READ);
-    send_json(request, 200, "{\"success\":true,\"status\":\"reading\"}");
+    // UI and reader state are changed by web_server_loop(), never by the async task.
+    send_json(request, 202, "{\"success\":true,\"status\":\"queued\"}");
 }
 
 static void handle_read(AsyncWebServerRequest* request) {
+    bool start_pending = false;
+    portENTER_CRITICAL(&api_state_mux);
+    start_pending = pending_read_start || read_start_processing;
+    portEXIT_CRITICAL(&api_state_mux);
+    if (start_pending) {
+        send_json(request, 200, "{\"valid\":false,\"pending\":true}");
+        return;
+    }
+
     key_read_result_t result = ibutton_get_last_result();
     char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
     char* p = id_hex;
@@ -476,30 +506,49 @@ static void handle_write_post(AsyncWebServerRequest* request) {
         send_json(request, 400, "{\"error\":\"Неизвестный тип болванки\"}");
         return;
     }
-    if (writer_is_busy()) {
+    bool accepted = false;
+    portENTER_CRITICAL(&api_state_mux);
+    if (!writer_is_busy() && !pending_write_start && !write_start_processing &&
+        !pending_read_start && !read_start_processing) {
+        memcpy(pending_write_id, id_bytes, id_len);
+        pending_write_id_length = id_len;
+        pending_write_protocol = protocol;
+        pending_write_blank = blank;
+        pending_write_error = false;
+        pending_write_start = true;
+        accepted = true;
+    }
+    portEXIT_CRITICAL(&api_state_mux);
+
+    if (!accepted) {
         send_json(request, 503, "{\"error\":\"Устройство занято\"}");
         return;
     }
 
-    writer_reset();
-    if (!writer_start_with_blank(id_bytes, id_len, protocol, blank)) {
-        send_json(request, 503, "{\"error\":\"Устройство занято\"}");
-        return;
-    }
-
-    ui_write_select_blank(blank);
-    ui_show_screen(SCREEN_WRITE);
-
-    // The main loop advances writer_update(); return immediately so the async
-    // HTTP task is never blocked by the physical programming sequence.
     char json[256];
     snprintf(json, sizeof(json),
-        "{\"success\":true,\"status\":\"writing\",\"writtenKeyId\":\"%s\",\"protocol\":\"%s\"}",
+        "{\"success\":true,\"status\":\"queued\",\"writtenKeyId\":\"%s\",\"protocol\":\"%s\"}",
         key_id.c_str(), protocol_str.c_str());
     send_json(request, 202, json);
 }
 
 static void handle_write_status(AsyncWebServerRequest* request) {
+    bool queued = false;
+    bool start_error = false;
+    portENTER_CRITICAL(&api_state_mux);
+    queued = pending_write_start || write_start_processing;
+    start_error = pending_write_error;
+    portEXIT_CRITICAL(&api_state_mux);
+
+    if (queued) {
+        send_json(request, 200, "{\"state\":\"queued\",\"success\":false}");
+        return;
+    }
+    if (start_error) {
+        send_json(request, 200, "{\"state\":\"error\",\"success\":false,\"error\":\"Не удалось запустить запись\"}");
+        return;
+    }
+
     const write_result_t* result = writer_get_result();
     const char* state = "idle";
     switch (result->state) {
@@ -638,6 +687,54 @@ void web_server_init() {
 }
 
 void web_server_loop() {
+    bool start_read = false;
+    portENTER_CRITICAL(&api_state_mux);
+    if (pending_read_start) {
+        pending_read_start = false;
+        read_start_processing = true;
+        start_read = true;
+    }
+    portEXIT_CRITICAL(&api_state_mux);
+
+    if (start_read) {
+        ibutton_clear_last_result();
+        ui_show_screen(SCREEN_READ);
+        portENTER_CRITICAL(&api_state_mux);
+        read_start_processing = false;
+        portEXIT_CRITICAL(&api_state_mux);
+    }
+
+    bool start_write = false;
+    uint8_t write_id[IBUTTON_ID_MAX_BYTES] = {0};
+    uint8_t write_id_length = 0;
+    key_protocol_t write_protocol = PROTOCOL_UNKNOWN;
+    blank_type_t write_blank = BLANK_UNKNOWN;
+
+    portENTER_CRITICAL(&api_state_mux);
+    if (pending_write_start) {
+        pending_write_start = false;
+        write_start_processing = true;
+        memcpy(write_id, pending_write_id, pending_write_id_length);
+        write_id_length = pending_write_id_length;
+        write_protocol = pending_write_protocol;
+        write_blank = pending_write_blank;
+        start_write = true;
+    }
+    portEXIT_CRITICAL(&api_state_mux);
+
+    if (start_write) {
+        writer_reset();
+        bool started = writer_start_with_blank(write_id, write_id_length, write_protocol, write_blank);
+        if (started) {
+            ui_write_select_blank(write_blank);
+            ui_show_screen(SCREEN_WRITE);
+        }
+        portENTER_CRITICAL(&api_state_mux);
+        pending_write_error = !started;
+        write_start_processing = false;
+        portEXIT_CRITICAL(&api_state_mux);
+    }
+
     if (!wifi_connected && WiFi.isConnected()) {
         wifi_connected = true;
         IPAddress ip = WiFi.localIP();
