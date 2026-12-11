@@ -196,11 +196,23 @@ static lv_obj_t* ui_create_keyboard(lv_obj_t* parent, lv_obj_t* textarea) {
     lv_obj_add_flag(kb, LV_OBJ_FLAG_HIDDEN);
 
     custom_kb_state_t* s = (custom_kb_state_t*)malloc(sizeof(custom_kb_state_t));
+    if (s == nullptr) {
+        Serial.println("[UI] Virtual keyboard state allocation failed");
+        return kb;
+    }
     s->ta = textarea;
     s->is_ru = false;
     s->is_upper = false;
     s->enabled = true;
     lv_obj_set_user_data(kb, s);
+    lv_obj_add_event_cb(kb, [](lv_event_t* e) {
+        lv_obj_t* target = lv_event_get_target(e);
+        custom_kb_state_t* state = (custom_kb_state_t*)lv_obj_get_user_data(target);
+        if (state != nullptr) {
+            free(state);
+            lv_obj_set_user_data(target, nullptr);
+        }
+    }, LV_EVENT_DELETE, nullptr);
 
     lv_obj_add_event_cb(kb, custom_kb_event_cb, LV_EVENT_VALUE_CHANGED, nullptr);
 
@@ -296,9 +308,10 @@ static void apply_keyboard_setting() {
         if (st != nullptr) {
             st->enabled = settings_keyboard;
         }
-        if (settings_keyboard) {
-            lv_obj_clear_flag(kbs[i], LV_OBJ_FLAG_HIDDEN);
-        } else {
+        // Keep the keyboard hidden until its associated search/input field
+        // receives focus. Enabling this setting permits opening it; it must
+        // never force every screen's keyboard to remain visible.
+        if (!settings_keyboard) {
             lv_obj_add_flag(kbs[i], LV_OBJ_FLAG_HIDDEN);
         }
     }
