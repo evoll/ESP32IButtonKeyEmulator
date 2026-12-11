@@ -198,6 +198,8 @@
       setDeviceStatus(false, "Ожидание выбора USB-порта…", "Выберите последовательный порт платы в системном окне браузера.");
       try {
         const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200, bufferSize: 256 });
+        await port.close();
         selectedPort = port;
         port.addEventListener("disconnect", () => {
           if (selectedPort === port) {
