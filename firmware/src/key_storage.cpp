@@ -1,13 +1,17 @@
 #include "key_storage.h"
 #include <Arduino.h>
 #include <SD_MMC.h>
+#include <LittleFS.h>
+#include <FS.h>
 #include <string.h>
 #include <stdio.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 
 namespace {
-static bool sd_available = false;
+static bool storage_available = false;
+static bool using_sd_storage = false;
+static FS* active_fs = nullptr;
 static SemaphoreHandle_t storage_mutex = nullptr;
 static key_storage_entry_t scratch[KEY_STORAGE_MAX_KEYS];
 static constexpr int SD_CLK=38, SD_CMD=40, SD_D0=39, SD_D1=41, SD_D2=48, SD_D3=47;
@@ -64,9 +68,9 @@ static bool write_entry(File& f,const key_storage_entry_t& e) {
       f.write(reinterpret_cast<const uint8_t*>(row),static_cast<size_t>(n))==static_cast<size_t>(n);
 }
 static int load_unlocked(key_storage_entry_t* entries,int max_entries) {
-    if(!sd_available||!entries||max_entries<=0) return 0;
+    if(!storage_available||!active_fs||!entries||max_entries<=0) return 0;
     if(max_entries>KEY_STORAGE_MAX_KEYS) max_entries=KEY_STORAGE_MAX_KEYS;
-    File f=SD_MMC.open(KEY_STORAGE_FILE,FILE_READ); if(!f) return 0;
+    File f=active_fs->open(KEY_STORAGE_FILE,FILE_READ); if(!f) return 0;
     int count=0; bool first=true;
     while(f.available()&&count<max_entries) {
         String line=f.readStringUntil('\n');line.trim();if(line.length()==0)continue;
@@ -106,38 +110,42 @@ static uint32_t next_unlocked() {
 }
 
 bool key_storage_init() {
-    if(!storage_mutex)storage_mutex=xSemaphoreCreateMutex();
-    if(!storage_mutex||!lock_storage())return false;
-    if(!SD_MMC.setPins(SD_CLK,SD_CMD,SD_D0,SD_D1,SD_D2,SD_D3)) {
-        Serial.println("SDMMC pin setup failed");unlock_storage();return false;
-    }
-    if(!SD_MMC.begin("/sdcard",false,false,20000000,5)) {
-        Serial.println("SDMMC mount failed");unlock_storage();return false;
-    }
-    if(SD_MMC.cardType()==CARD_NONE) {
-        Serial.println("No microSD card attached");SD_MMC.end();unlock_storage();return false;
-    }
-    sd_available=true;
-    // Recover a complete backup only after the card has been mounted and checked.
-    if(!SD_MMC.exists(KEY_STORAGE_FILE)&&SD_MMC.exists(KEY_STORAGE_BACKUP_FILE)) {
-        if(!SD_MMC.rename(KEY_STORAGE_BACKUP_FILE,KEY_STORAGE_FILE)) {
-            sd_available=false;unlock_storage();return false;
+    if(!storage_mutex) storage_mutex=xSemaphoreCreateMutex();
+    if(!storage_mutex||!lock_storage()) return false;
+    storage_available=false; using_sd_storage=false; active_fs=nullptr;
+    // Prefer removable SD storage when a card is present.
+    const bool pins_ok=SD_MMC.setPins(SD_CLK,SD_CMD,SD_D0,SD_D1,SD_D2,SD_D3);
+    if(pins_ok && SD_MMC.begin("/sdcard",false,false,20000000,5) && SD_MMC.cardType()!=CARD_NONE) {
+        active_fs=&SD_MMC; using_sd_storage=true;
+        Serial.printf("Storage backend: microSD, size: %llu MB\n", SD_MMC.cardSize()/(1024ULL*1024ULL));
+    } else {
+        SD_MMC.end();
+        Serial.println("microSD unavailable; trying internal flash (LittleFS)");
+        // Format the dedicated internal partition on first use if it is blank or invalid.
+        if(LittleFS.begin(true,"/littlefs",10,"storage")) {
+            active_fs=&LittleFS;
+            Serial.printf("Storage backend: internal flash LittleFS, total=%u, used=%u bytes\n", (unsigned)LittleFS.totalBytes(), (unsigned)LittleFS.usedBytes());
         }
     }
-    SD_MMC.remove(KEY_STORAGE_TEMP_FILE);
-    Serial.printf("SDMMC initialized, size: %llu MB\n",SD_MMC.cardSize()/(1024ULL*1024ULL));
-    if(!SD_MMC.exists(KEY_STORAGE_FILE)) {
-        File f=SD_MMC.open(KEY_STORAGE_FILE,FILE_WRITE);
-        if(!f||!write_header(f)){if(f)f.close();sd_available=false;unlock_storage();return false;}
-        f.close();
+    if(!active_fs) { Serial.println("No persistent key storage available"); unlock_storage(); return false; }
+    storage_available=true;
+    if(!active_fs->exists(KEY_STORAGE_FILE) && active_fs->exists(KEY_STORAGE_BACKUP_FILE)) {
+        if(!active_fs->rename(KEY_STORAGE_BACKUP_FILE,KEY_STORAGE_FILE)) { storage_available=false; active_fs=nullptr; unlock_storage(); return false; }
     }
-    unlock_storage();return true;
+    active_fs->remove(KEY_STORAGE_TEMP_FILE);
+    if(!active_fs->exists(KEY_STORAGE_FILE)) {
+        File file=active_fs->open(KEY_STORAGE_FILE,FILE_WRITE);
+        if(!file || !write_header(file)) { if(file) file.close(); storage_available=false; active_fs=nullptr; unlock_storage(); return false; }
+        file.close();
+    }
+    unlock_storage(); return true;
 }
-bool key_storage_available(){return sd_available;}
+bool key_storage_available(){return storage_available;}
+const char* key_storage_backend(){return !storage_available ? "unavailable" : (using_sd_storage ? "microSD" : "internal-flash");}
 bool key_storage_save(const char* name,key_protocol_t protocol,const uint8_t* id,
                       uint8_t id_length,uint32_t* saved_index) {
     uint8_t expected=0;
-    if(!sd_available||!name||!id||name[0]=='\0'||strlen(name)>=KEY_STORAGE_MAX_NAME||
+    if(!storage_available||!active_fs||!name||!id||name[0]=='\0'||strlen(name)>=KEY_STORAGE_MAX_NAME||
        strchr(name,';')||strchr(name,'\n')||strchr(name,'\r')||strchr(name,'"')||
        strchr(name,'\\')||!protocol_length(protocol,&expected)||id_length!=expected)return false;
     if(!lock_storage())return false;
@@ -145,7 +153,7 @@ bool key_storage_save(const char* name,key_protocol_t protocol,const uint8_t* id
     if(index==UINT32_MAX){unlock_storage();return false;}
     key_storage_entry_t e={};e.index=index;e.protocol=protocol;e.id_length=id_length;
     e.timestamp=millis()/1000U;memcpy(e.name,name,strlen(name)+1);memcpy(e.id,id,id_length);
-    File f=SD_MMC.open(KEY_STORAGE_FILE,FILE_APPEND);
+    File f=active_fs->open(KEY_STORAGE_FILE,FILE_APPEND);
     if(!f){unlock_storage();return false;}
     bool ok=write_entry(f,e);f.flush();f.close();
     if(ok&&saved_index)*saved_index=index;
@@ -156,38 +164,38 @@ int key_storage_load_all(key_storage_entry_t* entries,int max_entries) {
     int n=load_unlocked(entries,max_entries);unlock_storage();return n;
 }
 bool key_storage_delete(uint32_t index) {
-    if(!sd_available||!lock_storage())return false;
-    if(!SD_MMC.exists(KEY_STORAGE_FILE) && SD_MMC.exists(KEY_STORAGE_BACKUP_FILE)) {
-        bool restored=SD_MMC.rename(KEY_STORAGE_BACKUP_FILE,KEY_STORAGE_FILE);
+    if(!storage_available||!active_fs||!lock_storage())return false;
+    if(!active_fs->exists(KEY_STORAGE_FILE) && active_fs->exists(KEY_STORAGE_BACKUP_FILE)) {
+        bool restored=active_fs->rename(KEY_STORAGE_BACKUP_FILE,KEY_STORAGE_FILE);
         if(!restored) { unlock_storage(); return false; }
     }
     int count=load_unlocked(scratch,KEY_STORAGE_MAX_KEYS);bool found=false;
     for(int i=0;i<count;++i)if(scratch[i].index==index){found=true;break;}
     if(!found){unlock_storage();return false;}
-    SD_MMC.remove(KEY_STORAGE_TEMP_FILE);
-    File tmp=SD_MMC.open(KEY_STORAGE_TEMP_FILE,FILE_WRITE);
-    if(!tmp||!write_header(tmp)){if(tmp)tmp.close();SD_MMC.remove(KEY_STORAGE_TEMP_FILE);unlock_storage();return false;}
+    active_fs->remove(KEY_STORAGE_TEMP_FILE);
+    File tmp=active_fs->open(KEY_STORAGE_TEMP_FILE,FILE_WRITE);
+    if(!tmp||!write_header(tmp)){if(tmp)tmp.close();active_fs->remove(KEY_STORAGE_TEMP_FILE);unlock_storage();return false;}
     bool ok=true;
     for(int i=0;i<count;++i)if(scratch[i].index!=index&&!write_entry(tmp,scratch[i])){ok=false;break;}
     tmp.flush();tmp.close();
-    if(!ok){SD_MMC.remove(KEY_STORAGE_TEMP_FILE);unlock_storage();return false;}
-    SD_MMC.remove(KEY_STORAGE_BACKUP_FILE);
-    bool had=SD_MMC.exists(KEY_STORAGE_FILE);
-    if(had&&!SD_MMC.rename(KEY_STORAGE_FILE,KEY_STORAGE_BACKUP_FILE)){
-        SD_MMC.remove(KEY_STORAGE_TEMP_FILE);unlock_storage();return false;
+    if(!ok){active_fs->remove(KEY_STORAGE_TEMP_FILE);unlock_storage();return false;}
+    active_fs->remove(KEY_STORAGE_BACKUP_FILE);
+    bool had=active_fs->exists(KEY_STORAGE_FILE);
+    if(had&&!active_fs->rename(KEY_STORAGE_FILE,KEY_STORAGE_BACKUP_FILE)){
+        active_fs->remove(KEY_STORAGE_TEMP_FILE);unlock_storage();return false;
     }
-    if(!SD_MMC.rename(KEY_STORAGE_TEMP_FILE,KEY_STORAGE_FILE)){
-        if(had)SD_MMC.rename(KEY_STORAGE_BACKUP_FILE,KEY_STORAGE_FILE);
-        SD_MMC.remove(KEY_STORAGE_TEMP_FILE);unlock_storage();return false;
+    if(!active_fs->rename(KEY_STORAGE_TEMP_FILE,KEY_STORAGE_FILE)){
+        if(had)active_fs->rename(KEY_STORAGE_BACKUP_FILE,KEY_STORAGE_FILE);
+        active_fs->remove(KEY_STORAGE_TEMP_FILE);unlock_storage();return false;
     }
-    if(had)SD_MMC.remove(KEY_STORAGE_BACKUP_FILE);
+    if(had)active_fs->remove(KEY_STORAGE_BACKUP_FILE);
     unlock_storage();return true;
 }
 int key_storage_count() {
-    if(!sd_available||!lock_storage())return 0;
+    if(!storage_available||!active_fs||!lock_storage())return 0;
     int n=load_unlocked(scratch,KEY_STORAGE_MAX_KEYS);unlock_storage();return n;
 }
 uint32_t key_storage_next_index() {
-    if(!sd_available||!lock_storage())return 0;
+    if(!storage_available||!active_fs||!lock_storage())return 0;
     uint32_t n=next_unlocked();unlock_storage();return n;
 }

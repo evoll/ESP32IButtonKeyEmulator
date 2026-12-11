@@ -9,10 +9,6 @@
 #define DS9092_PIN 18
 #endif
 
-#ifndef FACTORIAL_READER_PIN
-#define FACTORIAL_READER_PIN 19
-#endif
-
 #define WRITE_CONFIRM_TIMEOUT_MS 50
 #define WRITE_VERIFY_DELAY_MS    50
 #define MAX_WRITE_RETRIES        2
@@ -23,9 +19,14 @@ static uint32_t write_start_ms = 0;
 static uint32_t programming_start_ms = 0;
 
 static factorial_result_t current_factorial = { FACTORIAL_IDLE, {0}, 0, "" };
+#if !defined(FNK0104B_USB_CDC_DIAGNOSTICS)
+#ifndef FACTORIAL_READER_PIN
+#define FACTORIAL_READER_PIN 19
+#endif
 static uint32_t factorial_read_start_ms = 0;
 static int factorial_bit_count = 0;
 static uint32_t factorial_bits = 0;
+#endif
 
 static const blank_info_t BLANK_INFO[BLANK_COUNT] = {
     { BLANK_RW1990,              "RW1990",              PROTOCOL_DS1990A, 60,  10,  15, true,  false },
@@ -657,6 +658,41 @@ void writer_update() {
     }
 }
 
+// Factorial reader is intentionally disabled while the FNK0104B pin mapping is
+// unresolved. Keep the public API as inert stubs so existing UI/application
+// call sites remain link-compatible and GPIO19 (native USB D-) is never touched.
+#if defined(FNK0104B_USB_CDC_DIAGNOSTICS)
+// Native USB CDC uses GPIO19/20 on ESP32-S3; keep the optional reader inert
+// only in the dedicated diagnostic build so USB logging remains reliable.
+void factorial_init() {
+    current_factorial.state = FACTORIAL_IDLE;
+    current_factorial.code_length = 0;
+    current_factorial.error_msg[0] = '\0';
+    Serial.println("[BOOT] Factorial reader disabled in USB CDC diagnostics build");
+}
+const factorial_result_t* factorial_get_result() {
+    return &current_factorial;
+}
+void factorial_start_read() {
+    current_factorial.state = FACTORIAL_READ_ERROR;
+    current_factorial.code_length = 0;
+    memset(current_factorial.code, 0, FACTORIAL_CODE_BYTES);
+    snprintf(current_factorial.error_msg, sizeof(current_factorial.error_msg),
+             "Считыватель Факториал недоступен в диагностической сборке");
+}
+void factorial_update() {}
+bool factorial_is_busy() { return false; }
+bool factorial_code_to_ibutton(const uint8_t* factorial_code, uint8_t code_len,
+                                uint8_t* out_id, uint8_t* out_len,
+                                key_protocol_t* out_proto) {
+    (void)factorial_code;
+    (void)code_len;
+    (void)out_id;
+    (void)out_len;
+    (void)out_proto;
+    return false;
+}
+#else
 void factorial_init() {
     current_factorial.state = FACTORIAL_IDLE;
     current_factorial.code_length = 0;
@@ -785,3 +821,4 @@ bool factorial_code_to_ibutton(const uint8_t* factorial_code, uint8_t code_len,
 
     return true;
 }
+#endif

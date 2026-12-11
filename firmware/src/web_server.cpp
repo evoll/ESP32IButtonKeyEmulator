@@ -13,9 +13,14 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/portmacro.h>
 #include <string.h>
+#include <esp_heap_caps.h>
 
 static AsyncWebServer server(80);
 static bool wifi_connected = false;
+static bool server_started = false;
+static uint32_t last_wifi_health_check_ms = 0;
+static uint32_t last_wifi_diag_ms = 0;
+static uint32_t wifi_recovery_count = 0;
 static char wifi_ip[16] = "0.0.0.0";
 
 static portMUX_TYPE api_state_mux = portMUX_INITIALIZER_UNLOCKED;
@@ -63,8 +68,9 @@ static void handle_battery(AsyncWebServerRequest* request) {
 static void handle_health(AsyncWebServerRequest* request) {
     char json[256];
     snprintf(json, sizeof(json),
-        "{\"status\":\"ok\",\"database\":\"%s\",\"mode\":\"%s\",\"ip\":\"%s\",\"timestamp\":%lu}",
+        "{\"status\":\"ok\",\"database\":\"%s\",\"storage\":\"%s\",\"mode\":\"%s\",\"ip\":\"%s\",\"timestamp\":%lu}",
         key_storage_available() ? "connected" : "disconnected",
+        key_storage_backend(),
         key_storage_available() ? "fullstack" : "static",
         wifi_ip,
         millis() / 1000);
@@ -670,14 +676,23 @@ static void handle_blank_types(AsyncWebServerRequest* request) {
 }
 
 void web_server_init() {
-    WiFi.mode(WIFI_AP_STA);
-    WiFi.softAP(AP_SSID, AP_PASS);
-    IPAddress ap_ip = WiFi.softAPIP();
-    snprintf(wifi_ip, sizeof(wifi_ip), "%d.%d.%d.%d", ap_ip[0], ap_ip[1], ap_ip[2], ap_ip[3]);
-    Serial.printf("AP started: SSID=%s, IP=%s\n", AP_SSID, wifi_ip);
-
-    WiFi.begin();
-    Serial.println("Scanning for WiFi networks...");
+    // The device is a self-contained access point. Do not start an unconfigured
+    // STA connection: it adds background reconnect activity and can destabilize
+    // AP availability on boards with marginal power or RF conditions.
+    WiFi.persistent(false);
+    WiFi.setSleep(false);
+    WiFi.mode(WIFI_AP);
+    WiFi.setAutoReconnect(false);
+    IPAddress ap_ip(192, 168, 4, 1);
+    IPAddress gateway(192, 168, 4, 1);
+    IPAddress subnet(255, 255, 255, 0);
+    WiFi.softAPConfig(ap_ip, gateway, subnet);
+    const bool ap_ok = WiFi.softAP(AP_SSID, AP_PASS, 1, false, 4);
+    IPAddress actual_ip = WiFi.softAPIP();
+    snprintf(wifi_ip, sizeof(wifi_ip), "%d.%d.%d.%d", actual_ip[0], actual_ip[1], actual_ip[2], actual_ip[3]);
+    Serial.printf("[WEB] AP start %s: SSID=%s IP=%s channel=1 clients=%u heap=%u largest=%u\n",
+        ap_ok ? "OK" : "FAILED", AP_SSID, wifi_ip, (unsigned)WiFi.softAPgetStationNum(),
+        (unsigned)ESP.getFreeHeap(), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
 
     server.on("/api/health", HTTP_GET, handle_health);
     server.on("/api/health", HTTP_OPTIONS, send_cors);
@@ -749,10 +764,46 @@ void web_server_init() {
     });
 
     server.begin();
-    Serial.printf("Web server started on http://%s\n", wifi_ip);
+    server_started = true;
+    last_wifi_health_check_ms = millis();
+    last_wifi_diag_ms = millis();
+    Serial.printf("[WEB] HTTP server started on http://%s\n", wifi_ip);
 }
 
 void web_server_loop() {
+    const uint32_t now = millis();
+    if (now - last_wifi_health_check_ms >= 5000) {
+        last_wifi_health_check_ms = now;
+        const wifi_mode_t mode = WiFi.getMode();
+        const bool ap_active = (mode == WIFI_AP || mode == WIFI_AP_STA) && WiFi.softAPIP()[0] != 0;
+        if (!ap_active) {
+            Serial.printf("[WEB] AP unavailable (mode=%d); attempting recovery #%lu\n",
+                (int)mode, (unsigned long)(wifi_recovery_count + 1));
+            WiFi.mode(WIFI_AP);
+            WiFi.setSleep(false);
+            WiFi.softAPConfig(IPAddress(192,168,4,1), IPAddress(192,168,4,1), IPAddress(255,255,255,0));
+            if (WiFi.softAP(AP_SSID, AP_PASS, 1, false, 4)) {
+                ++wifi_recovery_count;
+                Serial.printf("[WEB] AP recovered at http://%s\n", WiFi.softAPIP().toString().c_str());
+            } else {
+                Serial.println("[WEB] AP recovery failed");
+            }
+        }
+        if (!server_started) {
+            server.begin();
+            server_started = true;
+            Serial.println("[WEB] HTTP server start retried");
+        }
+    }
+    if (now - last_wifi_diag_ms >= 30000) {
+        last_wifi_diag_ms = now;
+        Serial.printf("[WEB] health: mode=%d ap_clients=%u heap=%u min_heap=%u largest_block=%u psram=%u recoveries=%lu\n",
+            (int)WiFi.getMode(), (unsigned)WiFi.softAPgetStationNum(),
+            (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(),
+            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT),
+            (unsigned)ESP.getFreePsram(), (unsigned long)wifi_recovery_count);
+    }
+
     bool start_read = false;
     portENTER_CRITICAL(&api_state_mux);
     if (pending_read_start) {

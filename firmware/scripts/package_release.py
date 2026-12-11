@@ -17,7 +17,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FLASH_MODE = "dio"  # ESP Web Tools requires DIO when the board flash mode is QIO.
 FIRMWARE_DIR = ROOT / "firmware"
-BUILD_DIR = FIRMWARE_DIR / ".pio" / "build" / "esp32-s3-dev"
 VERSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$")
 
 
@@ -40,6 +39,7 @@ def main() -> int:
     parser.add_argument("--version", required=True, help="Release tag or CI build identifier")
     parser.add_argument("--output-dir", default=str(ROOT / "firmware" / "dist"))
     parser.add_argument("--chip", default="esp32s3")
+    parser.add_argument("--env", default="esp32-s3-dev", help="PlatformIO environment to package")
     args = parser.parse_args()
 
     if not VERSION_RE.fullmatch(args.version):
@@ -54,9 +54,10 @@ def main() -> int:
         shutil.rmtree(output)
     output.mkdir(parents=True, exist_ok=True)
 
-    bootloader = BUILD_DIR / "bootloader.bin"
-    partitions = BUILD_DIR / "partitions.bin"
-    application = BUILD_DIR / "firmware.bin"
+    build_dir = FIRMWARE_DIR / ".pio" / "build" / args.env
+    bootloader = build_dir / "bootloader.bin"
+    partitions = build_dir / "partitions.bin"
+    application = build_dir / "firmware.bin"
 
     for item in (bootloader, partitions, application):
         if not item.is_file() or item.stat().st_size == 0:

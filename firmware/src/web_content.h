@@ -155,6 +155,64 @@ body.hide-keyboard .keyboard-area{display:none!important}
 .keyboard-key.empty{visibility:hidden}
 @media(max-width:480px){.keyboard-key{height:36px;min-width:24px;font-size:13px;max-width:40px}.keyboard-key.special{font-size:11px;max-width:60px}.keyboard-key.space{max-width:120px}}
 @media(max-width:480px){.grid{grid-template-columns:1fr 1fr;gap:8px}.grid-3{grid-template-columns:1fr 1fr 1fr}.container{padding:12px 12px}.card{padding:16px}.hero{padding:24px 12px}.hero h2{font-size:20px}.nav a{padding:6px 10px;font-size:13px}.hamburger{display:block}.nav.closed{display:none}.nav{flex-wrap:wrap}.key-row{flex-wrap:wrap;gap:8px}.key-row-actions{width:100%;justify-content:flex-end;margin-left:0}.info-row{flex-wrap:wrap;gap:4px}.info-row .value{max-width:100%;text-align:left}}
+
+/* Reference layout: calm light canvas, centered content and subtle blue accents. */
+:root{--primary:#3868e8;--primary-light:#e9efff;--success:#2e7d63;--error:#c74654;--warning:#d58a32;--purple:#6476ad;--gray-50:#f8f9fb;--gray-100:#f1f3f7;--gray-200:#e2e5ec;--gray-300:#d3d9e7;--gray-400:#aab3c7;--gray-500:#68789d;--gray-600:#566789;--gray-700:#34415c;--gray-800:#202a3b;--gray-900:#111827;--radius:17px;--shadow:0 1px 2px rgba(30,48,80,.035);--shadow-lg:0 12px 32px rgba(30,48,80,.10)}
+body{background:#f8f9fb;color:#111827}
+.top-bar{background:#fff;color:#161d2a;padding:14px max(18px,calc((100vw - 1120px)/2));box-shadow:none;border-bottom:1px solid #dce2ef}
+.top-bar h1{font-size:19px;color:#161d2a}
+.hamburger{color:#34415c}.battery{color:#657493;background:transparent}.battery.low{color:#c74654;background:transparent}.battery.medium{color:#b87925;background:transparent}.battery.high{color:#657493;background:transparent}
+.nav{background:#fff;top:58px;border-bottom:1px solid #dce2ef;justify-content:center;gap:6px;padding:8px 14px}
+.nav a{padding:9px 16px;color:#596987}.nav a:hover,.nav a.active{background:#edf1ff;color:#3868e8;box-shadow:none}
+.container{max-width:1120px;padding:42px 24px 64px}
+.page{min-height:calc(100vh - 190px)}
+.card{border:1px solid #dce2ed;border-radius:18px;box-shadow:none;padding:26px;margin:0 auto 20px;max-width:760px}
+.card-title{font-size:20px;font-weight:650}
+.hero{padding:48px 20px 34px}.hero h2{font-size:30px;letter-spacing:-.7px}.hero p{color:#647493;font-size:16px;max-width:560px}
+.grid{max-width:760px;gap:16px}.grid-item{border:1px solid #dce2ed;border-radius:16px;box-shadow:none;padding:24px}.grid-item:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(48,76,130,.08)}
+.btn{border-radius:11px;padding:12px 20px}.btn-primary{background:#3868e8}.btn-outline{border-color:#d3dced;background:#fafbfe;color:#182238}
+.input{background:#f8f9fb;border-color:#d5dced;border-radius:12px;padding:12px 15px}.input:focus{border-color:#3868e8;box-shadow:0 0 0 3px #e6edff}
+.empty-state{padding:54px 20px;color:#637395}.empty-state .icon{width:54px;height:54px;background:#e9edfb;color:#586b9b}.empty-state h3{color:#27334b}
+.key-row{border-color:#e1e6f0;border-radius:12px;padding:14px}
+.modal-overlay{background:rgba(26,35,55,.14);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.modal{border:1px solid #d9deea;border-radius:18px;box-shadow:0 18px 55px rgba(24,36,65,.14);padding:20px;max-width:500px}
+.settings-group{gap:14px}.settings-item{background:#fff;border:1px solid #d7dfef;border-radius:16px;padding:18px 20px;min-height:88px}.settings-item:hover{background:#fbfcff}
+.settings-item-label{font-size:16px}.settings-item-desc{font-size:14px;color:#68789d}
+.toggle.active{background:#3868e8}
+.keyboard-area{background:#f8f9fb;border-top:1px solid #d7deec;box-shadow:0 -8px 28px rgba(28,42,70,.06);padding:10px 10px max(env(safe-area-inset-bottom,0px),10px)}
+.keyboard-key{background:#e8edfb;border:1px solid transparent;border-radius:12px;height:42px;max-width:54px}.keyboard-key.special{background:#e8edfb}.keyboard-key.lang{background:#dce6ff;color:#294fae}
+@media(min-width:700px){#page-emulate .card,#page-write .card,#page-library .card{max-width:760px}.page#page-emulate,.page#page-write{padding-top:8px}}
+@media(max-width:600px){.container{padding:22px 14px 52px}.top-bar{padding:12px 14px}.nav{justify-content:flex-start}.hero{padding:28px 8px}.hero h2{font-size:25px}.card{padding:18px}.settings-item{padding:14px;min-height:78px}}
+
+/* Screenshot-matched page composition */
+.reference-page{max-width:760px;margin:0 auto;padding:10px 0 34px}
+.reference-heading{text-align:center;margin:36px 0 38px}
+.reference-heading h2{font-size:30px;font-weight:700;letter-spacing:-.7px;color:#111827;margin-bottom:8px}
+.reference-heading p{font-size:16px;color:#647493}
+.reference-heading-left{text-align:left;margin:28px 0 0}
+.reference-section-title{font-size:19px;font-weight:650;margin:0 0 18px;color:#172033}
+.reference-section-title span{color:#3868e8;margin-right:4px}
+.reference-panel{min-height:290px;border:1px solid #dfe3eb;border-radius:18px;background:#fff;padding:22px;display:flex;flex-direction:column;justify-content:center}
+.reference-empty,.reference-library-empty{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:240px}
+.reference-empty-icon{width:54px;height:54px;border-radius:50%;background:#e8edfb;color:#596b9b;display:flex;align-items:center;justify-content:center;font-size:27px;margin-bottom:14px}
+.reference-empty h3,.reference-library-empty h3{font-size:16px;font-weight:600;color:#566789;margin-bottom:8px}
+.reference-empty p,.reference-library-empty p{font-size:14px;color:#647493;margin-bottom:14px}
+.reference-divider{display:flex;align-items:center;gap:12px;color:#7180a0;font-size:13px;margin:34px 0 24px}
+.reference-divider:before,.reference-divider:after{content:"";height:1px;background:#d4dced;flex:1}
+.reference-actions{text-align:center}.reference-actions .btn{min-width:250px;min-height:48px}
+.write-page{padding-top:0}.reference-write-card{max-width:724px;margin:0 auto;background:#fff;border:1px solid #dfe3eb;border-radius:18px;padding:28px 42px 32px}
+.reference-card-title{font-size:20px;font-weight:650;margin-bottom:30px}
+.reference-write-hero{text-align:center;margin:0 auto 26px;max-width:490px}
+.reference-write-icon{width:88px;height:88px;border-radius:50%;background:#e9efff;color:#3868e8;font-size:42px;display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+.reference-write-hero h3{font-size:18px;font-weight:550;margin-bottom:18px}.reference-write-hero p{font-size:14px;color:#647493;line-height:1.55}
+.reference-field-label{display:block;font-size:14px;font-weight:550;margin:12px 0 6px}
+.reference-input-row{display:flex;gap:10px}.reference-input-row .input{flex:1}
+.reference-library-empty{min-height:470px;padding:36px}
+.settings-group{display:flex;flex-direction:column;gap:14px;max-width:550px;margin:0 auto}
+.settings-item{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border:1px solid #d7dfef;border-radius:16px;padding:18px 20px;min-height:88px;cursor:pointer}
+.settings-item-info{flex:1}.settings-item-label{font-size:16px;font-weight:550;color:#172033}.settings-item-desc{font-size:14px;color:#68789d;margin-top:3px}
+.toggle{width:36px;height:20px;border-radius:999px;background:#cbd2df;position:relative;flex-shrink:0}.toggle.active{background:#3868e8}.toggle-knob{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform .15s}.toggle.active .toggle-knob{transform:translateX(16px)}
+@media(max-width:600px){.reference-page{padding:0 4px 28px}.reference-heading{margin:24px 0 28px}.reference-heading h2{font-size:25px}.reference-write-card{padding:22px 18px}.reference-library-empty{min-height:360px}}
 </style>
 </head>
 <body>
@@ -190,6 +248,7 @@ body.hide-keyboard .keyboard-area{display:none!important}
 
 <script>
 const API={base:'/api',async get(path){const r=await fetch(this.base+path);if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'Ошибка запроса')}return r.json()},async post(path,body){const r=await fetch(this.base+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'Ошибка запроса')}return r.json()},async del(path){const r=await fetch(this.base+path,{method:'DELETE'});if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'Ошибка запроса')}return r.json()}};
+let uiLanguage=localStorage.getItem('ibutton-language')||'ru';
 const state={currentPage:'home',keys:[],recentKeys:[],readResult:null,emulationActive:false,emulatedKey:null,writeState:'idle',writeKeyId:'',writeProtocol:null,blankTypes:[],selectedBlank:'',verifyResult:null};
 
 function toast(msg,type){const c=document.getElementById('toastContainer');const t=document.createElement('div');t.className='toast '+type;let icon='';if(type==='success')icon='&#10003;';else if(type==='error')icon='&#10007;';else icon='&#8635;';t.innerHTML='<span class="toast-icon">'+icon+'</span><span>'+msg+'</span><button class="toast-close" onclick="this.parentElement.remove()">&times;</button>';c.appendChild(t);setTimeout(()=>{if(t.parentElement)t.remove()},type==='loading'?999999:3000);return t}
@@ -198,6 +257,43 @@ function toastError(m){toast(m,'error')}
 function toastLoading(m){return toast(m,'loading')}
 function toastDone(id){if(id){id.querySelector('.toast-icon').innerHTML='&#10003;';id.className='toast success';setTimeout(()=>{if(id.parentElement)id.remove()},2000)}}
 
+function setLanguage(lang){uiLanguage=lang==='en'?'en':'ru';localStorage.setItem('ibutton-language',uiLanguage);renderSettings();applyWebLanguage();toastSuccess(uiLanguage==='ru'?'Язык интерфейса сохранён':'Interface language saved');}
+
+const WEB_I18N={
+'Главная':'Home','Чтение':'Read','Эмуляция':'Emulate','Запись':'Write','Настройки':'Settings','Библиотека':'Library',
+'Режим эмуляции':'Emulation','Выберите ключ для эмуляции':'Select a key to emulate','Последние считанные ключи':'Recently read keys',
+'Нет недавних ключей':'No recently read keys','Нет последних считанных ключей':'No recently read keys',
+'Считайте ключ на странице чтения, и он появится здесь':'Read a key on the Read page and it will appear here',
+'Перейти к чтению':'Go to Read','Выбрать из библиотеки':'Choose from library','Библиотека ключей':'Key library',
+'Все сохранённые ключи. Ищите по названию, удаляйте или выбирайте ключ для эмуляции.':'All saved keys. Search by name, delete or select a key to emulate.',
+'Библиотека пуста':'Library is empty','Сохраните ключ после чтения, и он появится здесь':'Save a key after reading and it will appear here',
+'Поиск по названию...':'Search by name...','Запись iButton-ключа':'Write iButton key','Введите ID ключа для записи':'Enter the key ID to write',
+'Введите ID считанного ключа вручную или используйте ID со страницы чтения.':'Enter a read key ID manually or use the ID from the Read page.',
+'Поддерживаются форматы DS1990A, Cyfral и Metakom.':'DS1990A, Cyfral and Metakom formats are supported.',
+'Тип болванки':'Blank type','Записать на таблетку':'Write to key','Сохранить':'Save','На запись':'Write',
+'Ожидание ключа...':'Waiting for key...','Поднесите ключ к считывателю DS9092':'Place a key on the DS9092 reader',
+'Сначала считайте ключ':'Read a key first','Ключ готов к записи':'Key ready to write','Ключ из библиотеки':'Key from library',
+'Вставьте чистую таблетку в DS9092':'Insert a blank key into DS9092','Или выберите ключ из библиотеки':'Or choose a key from the library',
+'Настройки':'Settings','Управляйте отображением элементов интерфейса':'Customize interface elements',
+'Язык интерфейса':'Interface language','Индикатор батареи':'Battery indicator','Строка поиска':'Search field',
+'Экранная клавиатура':'On-screen keyboard','Показывать заряд в верхней панели':'Show battery level in the top bar',
+'Показывать поиск в модальных окнах':'Show search in library dialogs','Показывать виртуальную клавиатуру':'Show the virtual keyboard',
+'Показать заряд батареи':'Show battery level','Загрузка библиотеки...':'Loading library...','Загрузка последних ключей...':'Loading recent keys...',
+'Загрузка...':'Loading...','Ошибка загрузки':'Loading error','Повторить':'Retry','Удалить':'Delete','Выбрать':'Select',
+'Отмена':'Cancel','Закрыть':'Close','Подтвердить':'Confirm','Ключ':'Key','Протокол':'Protocol','ID ключа':'Key ID',
+'Считать ключ':'Read key','Остановить':'Stop','Активна':'Active','Не активна':'Inactive','Подключено':'Connected','Нет подключения':'Disconnected'
+};
+const webOriginalText=new WeakMap(),webOriginalAttributes=new WeakMap();
+function applyWebLanguage(root=document.body){
+ const en=uiLanguage==='en';document.documentElement.lang=en?'en':'ru';
+ const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+ while((n=walk.nextNode())){if(!webOriginalText.has(n))webOriginalText.set(n,n.nodeValue);const original=webOriginalText.get(n),trimmed=original.trim(),translated=en?(WEB_I18N[trimmed]||trimmed):trimmed;if(trimmed)n.nodeValue=original.replace(trimmed,translated);}
+ root.querySelectorAll('input[placeholder],textarea[placeholder],button[title],[aria-label]').forEach(el=>{
+  for(const attr of ['placeholder','title','aria-label']){if(!webOriginalAttributes.has(el))webOriginalAttributes.set(el,{});const saved=webOriginalAttributes.get(el);if(saved[attr]===undefined)saved[attr]=el.getAttribute(attr);const original=saved[attr];if(original)el.setAttribute(attr,en?(WEB_I18N[original]||original):original);}
+ });
+}
+const webLanguageObserver=new MutationObserver(records=>{for(const r of records){if(r.type==='childList')r.addedNodes.forEach(n=>{if(n.nodeType===Node.ELEMENT_NODE)applyWebLanguage(n);else if(n.nodeType===Node.TEXT_NODE){const raw=n.nodeValue.trim();if(uiLanguage==='en'&&WEB_I18N[raw])n.nodeValue=n.nodeValue.replace(raw,WEB_I18N[raw]);}});}});
+webLanguageObserver.observe(document.body,{childList:true,subtree:true});
 function toggleNav(){document.getElementById('mainNav').classList.toggle('closed')}
 
 function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('active'));const page=document.getElementById('page-'+name);if(page){page.classList.add('active');document.querySelector(`.nav a[data-page="${name}"]`)?.classList.add('active')}state.currentPage=name;if(name==='home')renderHome();else if(name==='read')renderRead();else if(name==='emulate')renderEmulate();else if(name==='write')renderWrite();else if(name==='library')renderLibrary();else if(name==='settings')renderSettings();document.getElementById('mainNav').classList.add('closed')}
@@ -306,22 +402,13 @@ function sendReadToWrite(){const r=state.readResult;if(!r||!r.valid){toastError(
 // ─── Library ────────────────────────────────────────────────────────
 async function renderLibrary(){const el=document.getElementById('page-library');el.innerHTML=`<div class="loading-state"><div class="spinner"></div><p>Загрузка библиотеки...</p></div>`;try{state.keys=await API.get('/keys');renderLibraryList()}catch(e){el.innerHTML=`<div class="card"><div class="empty-state"><div class="icon">&#9776;</div><h3>Ошибка загрузки</h3><p>${e.message}</p><button class="btn btn-primary" onclick="renderLibrary()">Повторить</button></div></div>`}}
 
-function renderLibraryList(){const el=document.getElementById('page-library');const keys=state.keys;if(!keys||keys.length===0){el.innerHTML=`
-<div class="card">
-  <div class="card-title">&#9776; Библиотека ключей</div>
-  <div class="empty-state">
-    <div class="icon">&#9776;</div>
-    <h3>Библиотека пуста</h3>
-    <p>Сохраните ключ после чтения, и он появится здесь</p>
-    <button class="btn btn-outline" onclick="showPage('read')">Перейти к чтению</button>
-  </div>
-</div>`;return}
-let html=`<div class="card"><div class="card-title">&#9776; Библиотека ключей <span style="font-size:13px;font-weight:400;color:var(--gray-500);margin-left:auto">${keys.length} ключей</span></div>
-<div class="input-wrap search-field" style="margin-bottom:12px"><input class="input" id="libSearch" placeholder="Поиск по названию..." oninput="filterLibrary()"></div>
-<div id="libList">`;
-keys.forEach((k,i)=>{html+=keyRowHtml(k,i)})
-html+=`</div></div>`;el.innerHTML=html}
-
+function renderLibraryList(){const el=document.getElementById('page-library');const keys=state.keys;const en=uiLanguage==='en';if(!keys||keys.length===0){el.innerHTML=`
+<section class="reference-page library-page"><header class="reference-heading reference-heading-left"><h2>${en?'Key library':'Библиотека ключей'}</h2><p>${en?'All saved keys. Search by name, delete or select a key for emulation.':'Все сохранённые ключи. Ищите по названию, удаляйте или выбирайте ключ для эмуляции.'}</p></header>
+<div class="reference-library-empty"><div class="reference-empty-icon">▤</div><h3>${en?'Library is empty':'Библиотека пуста'}</h3><p>${en?'Save a key after reading and it will appear here':'Сохраните ключ после чтения, и он появится здесь'}</p><button class="btn btn-outline" onclick="showPage('read')">${en?'Go to Read':'Перейти к чтению'}</button></div></section>`;return}
+let html=`<section class="reference-page library-page"><header class="reference-heading reference-heading-left"><h2>${en?'Key library':'Библиотека ключей'}</h2><p>${en?'All saved keys. Search by name, delete or select a key for emulation.':'Все сохранённые ключи. Ищите по названию, удаляйте или выбирайте ключ для эмуляции.'}</p></header>
+<div class="card"><div class="card-title">▤ ${en?'Key library':'Библиотека ключей'} <span style="font-size:13px;font-weight:400;color:var(--gray-500);margin-left:auto">${keys.length}</span></div>
+<div class="input-wrap search-field" style="margin-bottom:12px"><input class="input" id="libSearch" placeholder="${en?'Search by name...':'Поиск по названию...'}" oninput="filterLibrary()"></div><div id="libList">`;
+keys.forEach((k,i)=>{html+=keyRowHtml(k,i)});html+=`</div></div></section>`;el.innerHTML=html}
 function keyRowHtml(k,i){const protoLabel={DS1990A:'DS1990A (Dallas)',Cyfral:'Cyfral (DC)',Metakom:'Metakom (TM)'}[k.protocol]||k.protocol;const iconHtml=protocolIcon(k.protocol);const date=k.createdAt?new Date(k.createdAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';return`<div class="key-row" data-idx="${i}" data-name="${(k.name||'').toLowerCase()}">
 <div class="key-row-info">
   <div class="key-row-name">${iconHtml} ${k.name||'Без названия'}</div>
@@ -345,12 +432,15 @@ function libraryWriteKey(idx){const keys=state.keys;if(!keys||!keys[idx])return;
 // ─── Emulate ──────────────────────────────────────────────────────
 async function renderEmulate(){const el=document.getElementById('page-emulate');if(state.emulatedKey){renderEmulateActive();return}el.innerHTML=`<div class="loading-state"><div class="spinner"></div><p>Загрузка последних ключей...</p></div>`;try{state.recentKeys=await API.get('/keys/recent');renderEmulateRecent()}catch(e){el.innerHTML=`<div class="card"><div class="card-title">&#9654; Режим эмуляции</div><div class="loading-state"><p style="font-size:17px;font-weight:500;color:var(--error)">Ошибка загрузки</p><p style="font-size:14px;color:var(--gray-500);margin-bottom:16px">${e.message}</p><button class="btn btn-primary" onclick="showPage('emulate')">&#8635; Повторить</button></div></div>`}}
 
-function renderEmulateRecent(){const el=document.getElementById('page-emulate');let html=`<div class="card"><div class="card-title">&#9654; Режим эмуляции</div>
-<p style="font-size:14px;color:var(--gray-500);margin-bottom:12px">Последние считанные ключи</p>
-<div id="emuKeyList">`;if(state.recentKeys&&state.recentKeys.length>0){state.recentKeys.forEach((k,i)=>{html+=emuRecentKeyRowHtml(k,i)})}else{html+=`<div class="empty-state"><div class="icon">&#9776;</div><h3>Нет недавних ключей</h3><p>Считайте ключ через экран чтения</p><button class="btn btn-outline" onclick="showPage('read')">Перейти к чтению</button></div>`}html+=`</div>
-<button class="btn btn-outline btn-full" style="margin-top:12px" onclick="showEmulateLibraryModal()">&#9776; Выбрать из библиотеки</button>
-</div>`;el.innerHTML=html}
-
+function renderEmulateRecent(){const el=document.getElementById('page-emulate');let html=`
+<section class="reference-page emulate-page">
+<header class="reference-heading"><h2>${uiLanguage==='en'?'Emulation':'Эмуляция'}</h2><p>${uiLanguage==='en'?'Select a key to emulate on the 1-Wire contacts':'Выберите ключ для эмуляции на контактах 1-Wire'}</p></header>
+<h3 class="reference-section-title"><span>◉</span> ${uiLanguage==='en'?'Recently read keys':'Последние считанные'}</h3>
+<div class="reference-panel" id="emuKeyList">`;
+if(state.recentKeys&&state.recentKeys.length>0){state.recentKeys.forEach((k,i)=>{html+=emuRecentKeyRowHtml(k,i)})}
+else{html+=`<div class="reference-empty"><div class="reference-empty-icon">◎</div><h3>${uiLanguage==='en'?'No recently read keys':'Нет последних считанных ключей'}</h3><p>${uiLanguage==='en'?'Read a key on the Read page and it will appear here':'Считайте ключ на странице чтения, и он появится здесь'}</p><button class="btn btn-outline" onclick="showPage('read')">${uiLanguage==='en'?'Go to Read':'Перейти к чтению'}</button></div>`}
+html+=`</div><div class="reference-divider"><span>${uiLanguage==='en'?'OR':'ИЛИ'}</span></div>
+<div class="reference-actions"><button class="btn btn-outline" onclick="showEmulateLibraryModal()">▤ ${uiLanguage==='en'?'Choose from library':'Выбрать из библиотеки'}</button></div></section>`;el.innerHTML=html;}
 function emuRecentKeyRowHtml(k,i){const protoLabel={DS1990A:'DS1990A',Cyfral:'Cyfral',Metakom:'Metakom'}[k.protocol]||k.protocol;return`<div class="key-row" onclick="emulateRecentKey(${i})" style="cursor:pointer">
 <div class="key-row-info">
   <div class="key-row-name">${protocolIcon(k.protocol)} ${k.name||'Без названия'}</div>
@@ -397,25 +487,19 @@ async function startEmulationApi(k){try{await API.post('/emulate',{protocol:k.pr
 async function stopEmulation(){const lid=toastLoading('Останавливаем эмуляцию...');try{await API.del('/emulate');state.emulationActive=false;state.emulatedKey=null;toastDone(lid);toastSuccess('Эмуляция остановлена');renderEmulate()}catch(e){toastError(e.message)}}
 
 // ─── Write ──────────────────────────────────────────────────────────
-async function renderWrite(){const el=document.getElementById('page-write');try{state.blankTypes=await API.get('/write/types')}catch(e){state.blankTypes=[]}let blankOptions='';const selected=state.selectedBlank||'';state.blankTypes.forEach(b=>{blankOptions+=`<option value="${b.id}" ${b.id===selected?'selected':''}>${b.name} (${b.protocol})</option>`});el.innerHTML=`
-<div class="card">
-  <div class="card-title">&#9998; Запись iButton-ключа</div>
-  <div style="text-align:center;margin-bottom:20px">
-    <div style="width:80px;height:80px;border-radius:50%;background:var(--primary-light);display:inline-flex;align-items:center;justify-content:center;font-size:36px;color:var(--primary);margin-bottom:16px">&#9998;</div>
-    <p style="font-size:17px;font-weight:500">Введите ID ключа для записи</p>
-    <p style="font-size:14px;color:var(--gray-500);margin-bottom:4px">Введите ID считанного ключа вручную или используйте ID со страницы чтения.</p>
-    <p style="font-size:13px;color:var(--gray-500);margin-bottom:20px">Поддерживаются форматы DS1990A, Cyfral и Metakom.</p>
-  </div>
-  <label style="font-size:14px;font-weight:500;display:block;margin-bottom:6px">Тип болванки</label>
-  <div class="input-wrap" style="margin-bottom:12px"><select class="input" id="blankTypeSelect" onchange="onBlankTypeChange()">${blankOptions}</select></div>
-  <label style="font-size:14px;font-weight:500;display:block;margin-bottom:6px">ID ключа</label>
-  <div class="input-wrap"><input class="input" id="writeKeyInput" placeholder="Например: C10000001234AB" style="font-family:monospace;letter-spacing:1px" oninput="onWriteInputChange()"></div>
-  <div id="writeProtocolInfo" style="margin-top:8px;display:none"></div>
-  <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="showLibraryForWrite()">&#9776; Выбрать из библиотеки</button>
-  <button class="btn btn-warning btn-full btn-lg" style="margin-top:8px" onclick="startWrite()" id="writeStartBtn" disabled>&#9998; Записать на таблетку</button>
-</div>
-<div id="writeLibraryModal" style="display:none"></div>`;if(state.writeKeyId||state.writeProtocol){document.getElementById('writeKeyInput').value=state.writeKeyId;onWriteInputChange()}}
-
+async function pasteWriteId(){try{const value=await navigator.clipboard.readText();if(value){const input=document.getElementById('writeKeyInput');input.value=value.trim();onWriteInputChange();}}catch(e){toastError(uiLanguage==='en'?'Clipboard access is unavailable':'Нет доступа к буферу обмена');}}
+async function renderWrite(){const el=document.getElementById('page-write');try{state.blankTypes=await API.get('/write/types')}catch(e){state.blankTypes=[]}let blankOptions='';const selected=state.selectedBlank||'';state.blankTypes.forEach(b=>{blankOptions+=`<option value="${b.id}" ${b.id===selected?'selected':''}>${b.name} (${b.protocol})</option>`});const en=uiLanguage==='en';el.innerHTML=`
+<section class="reference-page write-page"><div class="reference-write-card">
+<div class="reference-card-title">✎ ${en?'Write iButton key':'Запись iButton-ключа'}</div>
+<div class="reference-write-hero"><div class="reference-write-icon">✎</div><h3>${en?'Enter the key ID to write':'Введите ID ключа для записи'}</h3>
+<p>${en?'Enter the read key ID manually or use the ID from the Read page.':'Введите ID считанного ключа вручную или используйте ID со страницы чтения.'}<br>${en?'Supported formats: DS1990A, Cyfral and Metakom.':'Поддерживаются форматы DS1990A, Cyfral и Metakom.'}</p></div>
+<label class="reference-field-label">${en?'Blank type':'Тип болванки'}</label><select class="input" id="blankTypeSelect" onchange="onBlankTypeChange()">${blankOptions}</select>
+<label class="reference-field-label">${en?'Key ID':'ID ключа'}</label>
+<div class="reference-input-row"><input class="input" id="writeKeyInput" placeholder="${en?'For example: C10000001234AB':'Например: C10000001234AB'}" style="font-family:monospace;letter-spacing:1px" oninput="onWriteInputChange()"><button class="btn btn-outline btn-icon" type="button" aria-label="${en?'Paste':'Вставить'}" onclick="pasteWriteId()">▣</button></div>
+<div id="writeProtocolInfo" style="margin-top:8px;display:none"></div>
+<button class="btn btn-outline btn-full" style="margin-top:12px" onclick="showLibraryForWrite()">▤ ${en?'Choose from library':'Выбрать из библиотеки'}</button>
+<button class="btn btn-primary btn-full btn-lg" style="margin-top:16px" onclick="startWrite()" id="writeStartBtn" disabled>✎ ${en?'Write to key':'Записать на таблетку'}</button>
+</div></section><div id="writeLibraryModal" style="display:none"></div>`;if(state.writeKeyId||state.writeProtocol){document.getElementById('writeKeyInput').value=state.writeKeyId;onWriteInputChange()}}
 function onBlankTypeChange(){const sel=document.getElementById('blankTypeSelect');state.selectedBlank=sel.value}
 
 function onWriteInputChange(){const input=document.getElementById('writeKeyInput');const val=input.value.replace(/[^0-9A-Fa-f]/g,'').toUpperCase();input.value=val;const info=document.getElementById('writeProtocolInfo');const btn=document.getElementById('writeStartBtn');if(!val){info.style.display='none';btn.disabled=true;return}const detected=detectWriteProtocol(val);if(detected){info.style.display='flex';info.innerHTML='<div class="status-bar info">'+protocolIcon(detected)+' Определён протокол: '+protocolLabel(detected)+' <span class="badge" style="margin-left:auto">'+val.length+' символов</span></div>';state.writeProtocol=detected;state.writeKeyId=val;btn.disabled=false}else{info.style.display='flex';info.innerHTML='<div class="status-bar error">Неизвестный формат. Введите 6 (Cyfral), 8 (Metakom) или 16 (DS1990A) hex-символов.</div>';state.writeProtocol=null;state.writeKeyId='';btn.disabled=true}}
@@ -489,33 +573,14 @@ function loadSettings(){try{const s=localStorage.getItem(SETTINGS_KEY);return s?
 function saveSettings(s){localStorage.setItem(SETTINGS_KEY,JSON.stringify(s))}
 function applySettings(){const s=loadSettings();document.body.classList.toggle('hide-battery',!s.batteryIndicator);document.body.classList.toggle('hide-search',!s.searchBar);document.body.classList.toggle('hide-keyboard',!s.virtualKeyboard)}
 function toggleSetting(key){const s=loadSettings();s[key]=!s[key];saveSettings(s);applySettings();if(state.currentPage==='settings')renderSettings()}
-function renderSettings(){const s=loadSettings();const el=document.getElementById('page-settings');el.innerHTML=`
-<div class="card">
-  <div class="card-title">&#9881; Настройки</div>
-  <div class="settings-group">
-    <label class="settings-item" onclick="toggleSetting('batteryIndicator')">
-      <div class="settings-item-info">
-        <div class="settings-item-label">&#128267; Индикатор батареи</div>
-        <div class="settings-item-desc">Показывать заряд в верхней панели</div>
-      </div>
-      <div class="toggle${s.batteryIndicator?' active':''}"><div class="toggle-knob"></div></div>
-    </label>
-    <label class="settings-item" onclick="toggleSetting('searchBar')">
-      <div class="settings-item-info">
-        <div class="settings-item-label">&#128269; Строка поиска</div>
-        <div class="settings-item-desc">Показывать поиск в модальных окнах</div>
-      </div>
-      <div class="toggle${s.searchBar?' active':''}"><div class="toggle-knob"></div></div>
-    </label>
-    <label class="settings-item" onclick="toggleSetting('virtualKeyboard')">
-      <div class="settings-item-info">
-        <div class="settings-item-label">&#9000; Экранная клавиатура</div>
-        <div class="settings-item-desc">Показывать виртуальную клавиатуру</div>
-      </div>
-      <div class="toggle${s.virtualKeyboard?' active':''}"><div class="toggle-knob"></div></div>
-    </label>
-  </div>
-</div>`}
+function renderSettings(){const s=loadSettings();const el=document.getElementById('page-settings');const en=uiLanguage==='en';el.innerHTML=`
+<div style="max-width:550px;margin:0 auto 22px"><h2 style="font-size:30px;margin-bottom:6px">${en?'Settings':'Настройки'}</h2><p style="color:var(--gray-500);margin-bottom:26px">${en?'Customize the interface':'Управляйте отображением элементов интерфейса'}</p>
+<div class="settings-group">
+<label class="settings-item"><div class="settings-item-info"><div class="settings-item-label">${en?'Language':'Язык интерфейса'}</div><div class="settings-item-desc">${en?'Select the device web interface language':'Выберите язык встроенного веб-интерфейса'}</div></div><select class="input" style="width:auto;min-width:130px" aria-label="Language" onchange="setLanguage(this.value)"><option value="ru" ${!en?'selected':''}>Русский</option><option value="en" ${en?'selected':''}>English</option></select></label>
+<label class="settings-item" onclick="toggleSetting('batteryIndicator')"><div class="settings-item-info"><div class="settings-item-label">▣ ${en?'Battery indicator':'Индикатор батареи'}</div><div class="settings-item-desc">${en?'Show battery level in the top bar':'Показывать заряд в верхней панели'}</div></div><div class="toggle${s.batteryIndicator?' active':''}"><div class="toggle-knob"></div></div></label>
+<label class="settings-item" onclick="toggleSetting('searchBar')"><div class="settings-item-info"><div class="settings-item-label">⌕ ${en?'Search field':'Строка поиска'}</div><div class="settings-item-desc">${en?'Show search in library dialogs':'Показывать поиск в окнах библиотеки'}</div></div><div class="toggle${s.searchBar?' active':''}"><div class="toggle-knob"></div></div></label>
+<label class="settings-item" onclick="toggleSetting('virtualKeyboard')"><div class="settings-item-info"><div class="settings-item-label">⌨ ${en?'Virtual keyboard':'Экранная клавиатура'}</div><div class="settings-item-desc">${en?'Show the on-screen keyboard':'Показывать виртуальную клавиатуру'}</div></div><div class="toggle${s.virtualKeyboard?' active':''}"><div class="toggle-knob"></div></div></label>
+</div></div>`}
 
 // ─── Virtual Keyboard ──────────────────────────────────────────────
 const KB_LAYOUTS={
@@ -660,6 +725,8 @@ applySettings();
 updateBattery();
 setInterval(updateBattery, 10000);
 initKeyboard();
+
+setTimeout(()=>{if(uiLanguage==='en')applyWebLanguage();},0);
 </script>
 </body>
 </html>

@@ -4,6 +4,10 @@
 #include <TFT_eSPI.h>
 #include <lvgl.h>
 #include <esp_heap_caps.h>
+#include <esp_system.h>
+#include <esp_attr.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 
 #include "FT6336U.h"
 #include "ui_screens.h"
@@ -14,6 +18,21 @@
 #include "web_server.h"
 #include "joystick.h"
 #include "firmware_version.h"
+
+// RTC no-init memory survives software resets. A magic value prevents
+// reporting arbitrary power-on RAM contents as a valid previous boot stage.
+static constexpr uint32_t DIAGNOSTIC_RTC_MAGIC = 0x4942544E; // "IBTN"
+RTC_NOINIT_ATTR static uint32_t diagnostic_rtc_magic;
+RTC_NOINIT_ATTR static uint32_t diagnostic_last_stage;
+
+static void diagnostic_stage(uint32_t stage, const char* name) {
+    diagnostic_last_stage = stage;
+    Serial.printf("[BOOT] STAGE %lu: %s | heap=%u internal=%u psram=%u\n",
+        (unsigned long)stage, name, (unsigned)ESP.getFreeHeap(),
+        (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+        (unsigned)ESP.getFreePsram());
+    Serial.flush();
+}
 
 // Display dimensions
 static const uint16_t TFT_W = 320;
@@ -134,15 +153,29 @@ void setup() {
     Serial.printf("iButton Key Emulator — firmware %s\n", IBUTTON_FIRMWARE_VERSION);
     Serial.println("Board: Freenove ESP32-S3 FNK0104B");
 
+    const esp_reset_reason_t reset_reason = esp_reset_reason();
+    Serial.printf("[BOOT] reset_reason=%d", static_cast<int>(reset_reason));
+    if (diagnostic_rtc_magic == DIAGNOSTIC_RTC_MAGIC) {
+        Serial.printf(" previous_stage=%lu\n", (unsigned long)diagnostic_last_stage);
+    } else {
+        Serial.println(" previous_stage=unknown (cold boot or RTC diagnostic data unavailable)");
+    }
+    diagnostic_rtc_magic = DIAGNOSTIC_RTC_MAGIC;
+    diagnostic_last_stage = 0;
+    Serial.flush();
+
     // Initialize TFT display.
     // FNK0104B native panel is 240x320 portrait; rotation 1 gives the
     // 320x240 landscape UI that ui_screens.cpp is laid out for.
+    diagnostic_stage(10, "before TFT begin");
     tft.begin();
+    diagnostic_stage(11, "after TFT begin");
     tft.setRotation(1);
     tft.fillScreen(TFT_BLACK);
     tft.setTextColor(TFT_WHITE, TFT_BLACK);
     tft.setTextSize(1);
     tft.drawString("Initializing...", 10, 10, 2);
+    diagnostic_stage(12, "TFT initialized and splash drawn");
 
     // Battery voltage input from the FNK0104B 1:2 divider.
     pinMode(BATTERY_PIN, INPUT);
@@ -154,7 +187,9 @@ void setup() {
     // Start the FT6336U bus using the pins assigned by the FNK0104B board.
     // The device is optional; failed probing must never block the UI startup.
     Serial.println("Initializing FT6336U touch...");
-    touch_controller.begin();  // Initializes Wire on GPIO16/GPIO15 and resets FT6336U.
+    diagnostic_stage(20, "before touch begin");
+    touch_controller.begin();
+    diagnostic_stage(21, "after touch begin");  // Initializes Wire on GPIO16/GPIO15 and resets FT6336U.
     Wire.setTimeOut(20);       // Apply timeout after Wire.begin() in the driver.
     Wire.beginTransmission(0x38);
     touch_available = (Wire.endTransmission() == 0);
@@ -165,7 +200,9 @@ void setup() {
     }
 
     // Initialize LVGL
+    diagnostic_stage(30, "before lv_init");
     lv_init();
+    diagnostic_stage(31, "after lv_init");
 
     // Allocate display buffer — prefer PSRAM when available, otherwise fall
     // back to internal RAM so the device boots even without working PSRAM.
@@ -173,6 +210,8 @@ void setup() {
     size_t buf_bytes = buf_size * sizeof(lv_color_t);
 
     buf = nullptr;
+    diagnostic_stage(32, "before LVGL buffer allocation");
+    Serial.printf("[BOOT] psramFound=%d\n", psramFound() ? 1 : 0);
     if (psramFound()) {
         buf = (lv_color_t*)ps_malloc(buf_bytes);
         if (buf != nullptr) {
@@ -199,6 +238,7 @@ void setup() {
         }
     }
 
+    diagnostic_stage(33, "LVGL buffer allocated");
     lv_disp_draw_buf_init(&disp_buf, buf, nullptr, buf_size);
 
     // Display driver
@@ -208,12 +248,14 @@ void setup() {
     disp_drv.flush_cb = disp_flush;
     disp_drv.draw_buf = &disp_buf;
     lv_disp_drv_register(&disp_drv);
+    diagnostic_stage(34, "LVGL display driver registered");
 
     // Touch input driver
     lv_indev_drv_init(&indev_drv);
     indev_drv.type = LV_INDEV_TYPE_POINTER;
     indev_drv.read_cb = touch_read;
     lv_indev_drv_register(&indev_drv);
+    diagnostic_stage(35, "LVGL input driver registered");
 
     // LVGL tick timer (1ms)
     const esp_timer_create_args_t lv_tick_timer_args = {
@@ -225,27 +267,36 @@ void setup() {
     esp_timer_start_periodic(lv_tick_timer, 1000);
 
     // Initialize UI
+    diagnostic_stage(40, "before ui_init");
     ui_init();
+    diagnostic_stage(41, "after ui_init");
 
     // Initialize key emulator on EMU_PIN
+    diagnostic_stage(50, "before emu_init");
     emu_init(EMU_PIN);
+    diagnostic_stage(51, "after emu_init");
     Serial.printf("Emulation output on GPIO %d\n", EMU_PIN);
 
     // Initialize iButton writer
+    diagnostic_stage(60, "before writer_init");
     writer_init();
+    diagnostic_stage(61, "after writer_init");
     Serial.println("iButton writer initialized");
 
     // Initialize SD card key storage
+    diagnostic_stage(70, "before SD card init");
     if (key_storage_init()) {
-        Serial.printf("SD card initialized, keys file: " KEY_STORAGE_FILE "\n");
+        Serial.printf("Persistent key storage initialized, keys file: " KEY_STORAGE_FILE "\n");
         int key_count = key_storage_count();
         Serial.printf("Keys in library: %d\n", key_count);
     } else {
-        Serial.println("SD card not available — library will be empty");
+        Serial.println("Persistent key storage unavailable — library operations disabled");
     }
 
     // Initialize 5D Rocker joystick + SET/RST buttons
+    diagnostic_stage(80, "before joystick_init");
     joystick_init();
+    diagnostic_stage(81, "after joystick_init");
     Serial.println("5D Rocker joystick + SET/RST initialized");
 
     // If we woke from deep sleep via the RST button, ignore its release briefly
@@ -260,13 +311,33 @@ void setup() {
     Serial.printf("Deep sleep wake-up configured on RST button (GPIO %d)\n", RST_BTN_PIN);
 
     // Initialize web server (WiFi AP + HTTP API)
+    diagnostic_stage(90, "before web_server_init");
     web_server_init();
+    diagnostic_stage(91, "after web_server_init");
 
+    diagnostic_stage(100, "setup complete");
+    // Stage 0 is the explicit marker that setup completed successfully.
+    diagnostic_last_stage = 0;
+    Serial.println("[BOOT] startup completed; retained stage set to 0");
     Serial.println("Setup complete — showing main menu");
     Serial.printf("DS9092 iButton reader on GPIO %d\n", DS9092_PIN);
 }
 
 void loop() {
+    // Track the minimum free stack of Arduino's loopTask while interacting
+    // with LVGL. This makes stack pressure observable before the canary trips.
+    static uint32_t last_stack_report_ms = 0;
+    const uint32_t now_ms = millis();
+    if (now_ms - last_stack_report_ms >= 2000) {
+        last_stack_report_ms = now_ms;
+        const UBaseType_t free_stack_words = uxTaskGetStackHighWaterMark(nullptr);
+        const uint32_t free_stack_bytes = free_stack_words * sizeof(StackType_t);
+        Serial.printf("[DIAG] loopTask stack low-water: %lu bytes free (%lu words)\n",
+            (unsigned long)free_stack_bytes, (unsigned long)free_stack_words);
+        if (free_stack_bytes < 1024) {
+            Serial.println("[DIAG] WARNING: loopTask stack margin below 1 KiB");
+        }
+    }
     // Poll joystick + SET/RST inputs and dispatch events
     joystick_loop();
 
