@@ -1,5 +1,5 @@
 {
-  "name": "vibecraft-template",
+  "name": "esp32-ibutton-key-emulator",
   "version": "0.1.0",
   "private": true,
   "scripts": {
