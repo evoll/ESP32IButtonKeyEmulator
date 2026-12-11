@@ -155,12 +155,11 @@ void setup() {
     // Start the FT6336U bus using the pins assigned by the FNK0104B board.
     // The device is optional; failed probing must never block the UI startup.
     Serial.println("Initializing FT6336U touch...");
-    Wire.begin(TOUCH_SDA, TOUCH_SCL);
-    Wire.setTimeOut(20);
+    touch_controller.begin();  // Initializes Wire on GPIO16/GPIO15 and resets FT6336U.
+    Wire.setTimeOut(20);       // Apply timeout after Wire.begin() in the driver.
     Wire.beginTransmission(0x38);
     touch_available = (Wire.endTransmission() == 0);
     if (touch_available) {
-        touch_controller.begin();
         Serial.println("Touch initialized");
     } else {
         Serial.println("FT6336U not detected — touch disabled, use the 5D Rocker");
