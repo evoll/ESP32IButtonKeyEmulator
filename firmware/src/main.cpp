@@ -271,11 +271,11 @@ void setup() {
     // Initialize SD card key storage
     diagnostic_stage(70, "before SD card init");
     if (key_storage_init()) {
-        Serial.printf("SD card initialized, keys file: " KEY_STORAGE_FILE "\n");
+        Serial.printf("Persistent key storage initialized, keys file: " KEY_STORAGE_FILE "\n");
         int key_count = key_storage_count();
         Serial.printf("Keys in library: %d\n", key_count);
     } else {
-        Serial.println("SD card not available — library will be empty");
+        Serial.println("Persistent key storage unavailable — library operations disabled");
     }
 
     // Initialize 5D Rocker joystick + SET/RST buttons
