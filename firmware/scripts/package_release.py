@@ -14,7 +14,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-FLASH_MODE = "qio"  # Must match board_build.flash_mode in platformio.ini.
+FLASH_MODE = "dio"  # ESP Web Tools requires DIO when the board flash mode is QIO.
 FIRMWARE_DIR = ROOT / "firmware"
 BUILD_DIR = FIRMWARE_DIR / ".pio" / "build" / "esp32-s3-dev"
 
