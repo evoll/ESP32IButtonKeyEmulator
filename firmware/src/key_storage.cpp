@@ -114,12 +114,17 @@ bool key_storage_init() {
     if(!SD_MMC.begin("/sdcard",false,false,20000000,5)) {
         Serial.println("SDMMC mount failed");unlock_storage();return false;
     }
-    if(!SD_MMC.exists(KEY_STORAGE_FILE)&&SD_MMC.exists(KEY_STORAGE_BACKUP_FILE))
-        SD_MMC.rename(KEY_STORAGE_BACKUP_FILE,KEY_STORAGE_FILE);
     if(SD_MMC.cardType()==CARD_NONE) {
         Serial.println("No microSD card attached");SD_MMC.end();unlock_storage();return false;
     }
-    sd_available=true;SD_MMC.remove(KEY_STORAGE_TEMP_FILE);
+    sd_available=true;
+    // Recover a complete backup only after the card has been mounted and checked.
+    if(!SD_MMC.exists(KEY_STORAGE_FILE)&&SD_MMC.exists(KEY_STORAGE_BACKUP_FILE)) {
+        if(!SD_MMC.rename(KEY_STORAGE_BACKUP_FILE,KEY_STORAGE_FILE)) {
+            sd_available=false;unlock_storage();return false;
+        }
+    }
+    SD_MMC.remove(KEY_STORAGE_TEMP_FILE);
     Serial.printf("SDMMC initialized, size: %llu MB\n",SD_MMC.cardSize()/(1024ULL*1024ULL));
     if(!SD_MMC.exists(KEY_STORAGE_FILE)) {
         File f=SD_MMC.open(KEY_STORAGE_FILE,FILE_WRITE);
@@ -152,6 +157,10 @@ int key_storage_load_all(key_storage_entry_t* entries,int max_entries) {
 }
 bool key_storage_delete(uint32_t index) {
     if(!sd_available||!lock_storage())return false;
+    if(!SD_MMC.exists(KEY_STORAGE_FILE) && SD_MMC.exists(KEY_STORAGE_BACKUP_FILE)) {
+        bool restored=SD_MMC.rename(KEY_STORAGE_BACKUP_FILE,KEY_STORAGE_FILE);
+        if(!restored) { unlock_storage(); return false; }
+    }
     int count=load_unlocked(scratch,KEY_STORAGE_MAX_KEYS);bool found=false;
     for(int i=0;i<count;++i)if(scratch[i].index==index){found=true;break;}
     if(!found){unlock_storage();return false;}
