@@ -9,6 +9,14 @@
 - `docs/` — backlog, описание функций и материалы проекта.
 - `.opencode/` — инструкции и навыки, используемые при разработке.
 
+## Публикация сайта и прошивки
+
+Сборка прошивки и публикация сайта теперь независимы:
+- `.github/workflows/release-firmware.yml` собирает полный `firmware.bin` и публикует GitHub Release.
+- `.github/workflows/publish-pages.yml` отдельно публикует статический сайт из `site/` при изменениях сайта и при выходе нового GitHub Release. Сборку прошивки он не запускает.
+
+Один раз включите GitHub Pages: Settings → Pages → Source → GitHub Actions. Подробности — в [руководстве по релизам и веб-установщику](docs/RELEASES_AND_WEB_FLASHER.md). Проверенная распиновка внешних модулей — [здесь](docs/BOARD_PINMAP.md).
+
 ## Документация и сборка прошивки
 
 Схема подключения, список компонентов, API устройства и инструкция по сборке находятся в [`firmware/README.md`](firmware/README.md).
