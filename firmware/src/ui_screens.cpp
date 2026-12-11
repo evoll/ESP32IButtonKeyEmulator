@@ -519,7 +519,7 @@ static void read_timer_cb(lv_timer_t* timer) {
         last_key_seen_ms = now;
         key_ever_detected = true;
 
-        lv_label_set_text(read_status_label, "Ключ обнаружен!");
+        lv_label_set_text(read_status_label, ui_translate("Ключ обнаружен!"));
         lv_obj_set_style_text_color(read_status_label, lv_color_hex(0x2E7D32), 0);
 
         char protocol_buf[32];
@@ -531,25 +531,25 @@ static void read_timer_cb(lv_timer_t* timer) {
         snprintf(id_buf, sizeof(id_buf), "ID: %s", result.id_str);
         lv_label_set_text(read_id_label, id_buf);
 
-        lv_label_set_text(read_hint_label, "Ключ можно убрать");
+        lv_label_set_text(read_hint_label, ui_translate("Ключ можно убрать"));
 
         lv_obj_clear_flag(read_save_btn, LV_OBJ_FLAG_HIDDEN);
         lv_obj_clear_flag(read_write_btn, LV_OBJ_FLAG_HIDDEN);
     } else if (key_ever_detected && (now - last_key_seen_ms < 2000)) {
-        lv_label_set_text(read_status_label, "Ключ убран");
+        lv_label_set_text(read_status_label, ui_translate("Ключ убран"));
         lv_obj_set_style_text_color(read_status_label, lv_color_hex(0x757575), 0);
     } else if (key_ever_detected && (now - last_key_seen_ms < 5000)) {
-        lv_label_set_text(read_status_label, "Последний ключ");
+        lv_label_set_text(read_status_label, ui_translate("Последний ключ"));
         lv_obj_set_style_text_color(read_status_label, lv_color_hex(0x9E9E9E), 0);
 
-        lv_label_set_text(read_hint_label, "Поднесите ключ к считывателю DS9092");
+        lv_label_set_text(read_hint_label, ui_translate("Поднесите ключ к считывателю DS9092"));
     } else {
-        lv_label_set_text(read_status_label, "Ожидание ключа...");
+        lv_label_set_text(read_status_label, ui_translate("Ожидание ключа..."));
         lv_obj_set_style_text_color(read_status_label, lv_color_hex(0x1565C0), 0);
 
-        lv_label_set_text(read_protocol_label, "");
-        lv_label_set_text(read_id_label, "");
-        lv_label_set_text(read_hint_label, "Поднесите ключ к считывателю DS9092");
+        lv_label_set_text(read_protocol_label, ui_translate(""));
+        lv_label_set_text(read_id_label, ui_translate(""));
+        lv_label_set_text(read_hint_label, ui_translate("Поднесите ключ к считывателю DS9092"));
 
 lv_obj_add_flag(read_save_btn, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(read_write_btn, LV_OBJ_FLAG_HIDDEN);
@@ -588,7 +588,7 @@ static void emu_library_refresh() {
 
     if (count == 0) {
         lv_obj_t* empty_lbl = lv_label_create(emu_library_container);
-        lv_label_set_text(empty_lbl, "Библиотека пуста.");
+        lv_label_set_text(empty_lbl, ui_translate("Библиотека пуста."));
         lv_obj_set_style_text_font(empty_lbl, &ui_font_cyrillic_12, 0);
         lv_obj_set_style_text_color(empty_lbl, lv_color_hex(0x9E9E9E), 0);
         lv_obj_align(empty_lbl, LV_ALIGN_CENTER, 0, 0);
@@ -611,7 +611,7 @@ static void emu_library_refresh() {
 
     if (display_count == 0) {
         lv_obj_t* empty_lbl = lv_label_create(emu_library_container);
-        lv_label_set_text(empty_lbl, "Ничего не найдено");
+        lv_label_set_text(empty_lbl, ui_translate("Ничего не найдено"));
         lv_obj_set_style_text_font(empty_lbl, &ui_font_cyrillic_12, 0);
         lv_obj_set_style_text_color(empty_lbl, lv_color_hex(0x9E9E9E), 0);
         lv_obj_align(empty_lbl, LV_ALIGN_CENTER, 0, 0);
@@ -699,7 +699,7 @@ void ui_emulate_set_key(const emu_key_t* key) {
     }
     *p = '\0';
     lv_label_set_text(emu_id_label, id_buf);
-    lv_label_set_text(emu_protocol_label, "");
+    lv_label_set_text(emu_protocol_label, ui_translate(""));
 
     lv_obj_set_style_bg_color(emu_indicator, lv_color_hex(0x00C853), 0);
 
@@ -734,10 +734,10 @@ void ui_emulate_set_key(const emu_key_t* key) {
 void ui_emulate_stop() {
     emu_clear_key();
 
-    lv_label_set_text(emu_status_label, "Эмуляция остановлена");
+    lv_label_set_text(emu_status_label, ui_translate("Эмуляция остановлена"));
     lv_obj_set_style_text_color(emu_status_label, lv_color_hex(0x757575), 0);
-    lv_label_set_text(emu_id_label, "");
-    lv_label_set_text(emu_protocol_label, "");
+    lv_label_set_text(emu_id_label, ui_translate(""));
+    lv_label_set_text(emu_protocol_label, ui_translate(""));
 
     lv_obj_add_flag(emu_stop_btn, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(emu_indicator, LV_OBJ_FLAG_HIDDEN);
@@ -849,7 +849,7 @@ void ui_library_refresh() {
 
     if (count == 0) {
         lv_obj_t* empty_lbl = lv_label_create(library_list);
-        lv_label_set_text(empty_lbl, "Библиотека пуста.\nСохраните ключ через экран чтения.");
+        lv_label_set_text(empty_lbl, ui_translate("Библиотека пуста.\nСохраните ключ через экран чтения."));
         lv_obj_set_style_text_font(empty_lbl, &ui_font_cyrillic_14, 0);
         lv_obj_set_style_text_color(empty_lbl, lv_color_hex(0x9E9E9E), 0);
         lv_obj_align(empty_lbl, LV_ALIGN_CENTER, 0, 0);
@@ -858,7 +858,7 @@ void ui_library_refresh() {
             lv_obj_clear_flag(library_empty_label, LV_OBJ_FLAG_HIDDEN);
         }
         if (library_status_label != nullptr) {
-            lv_label_set_text(library_status_label, "Нет сохранённых ключей");
+            lv_label_set_text(library_status_label, ui_translate("Нет сохранённых ключей"));
         }
         return;
     }
@@ -890,7 +890,7 @@ void ui_library_refresh() {
 
     if (display_count == 0) {
         lv_obj_t* empty_lbl = lv_label_create(library_list);
-        lv_label_set_text(empty_lbl, "Ничего не найдено");
+        lv_label_set_text(empty_lbl, ui_translate("Ничего не найдено"));
         lv_obj_set_style_text_font(empty_lbl, &ui_font_cyrillic_14, 0);
         lv_obj_set_style_text_color(empty_lbl, lv_color_hex(0x9E9E9E), 0);
         lv_obj_align(empty_lbl, LV_ALIGN_CENTER, 0, 0);
@@ -938,7 +938,7 @@ void ui_library_refresh() {
         lv_obj_set_style_radius(write_btn, 6, 0);
 
         lv_obj_t* write_label = lv_label_create(write_btn);
-        lv_label_set_text(write_label, "Записать");
+        lv_label_set_text(write_label, ui_translate("Записать"));
         lv_obj_center(write_label);
         lv_obj_set_style_text_font(write_label, &ui_font_cyrillic_12, 0);
 
@@ -980,7 +980,7 @@ static void save_confirm_handler(lv_event_t* e) {
 
     const char* name = lv_textarea_get_text(save_name_textarea);
     if (strlen(name) == 0) {
-        lv_label_set_text(save_status_label, "Введите название ключа");
+        lv_label_set_text(save_status_label, ui_translate("Введите название ключа"));
         lv_obj_set_style_text_color(save_status_label, lv_color_hex(0xC62828), 0);
         return;
     }
@@ -989,13 +989,13 @@ static void save_confirm_handler(lv_event_t* e) {
                               pending_save_key.id, pending_save_key.id_length);
 
     if (ok) {
-        lv_label_set_text(save_status_label, "Сохранено!");
+        lv_label_set_text(save_status_label, ui_translate("Сохранено!"));
         lv_obj_set_style_text_color(save_status_label, lv_color_hex(0x2E7D32), 0);
         lv_obj_add_flag(save_keyboard, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(save_name_textarea, LV_OBJ_FLAG_HIDDEN);
         ui_library_refresh();
     } else {
-        lv_label_set_text(save_status_label, "Ошибка SD-карты");
+        lv_label_set_text(save_status_label, ui_translate("Ошибка SD-карты"));
         lv_obj_set_style_text_color(save_status_label, lv_color_hex(0xC62828), 0);
     }
 }
@@ -1018,7 +1018,7 @@ void ui_create_main_menu() {
     lv_obj_set_style_border_width(title_bar, 0, 0);
 
     lv_obj_t* title = lv_label_create(title_bar);
-    lv_label_set_text(title, "iButton Key Emulator");
+    lv_label_set_text(title, ui_translate("iButton Key Emulator"));
     lv_obj_set_style_text_color(title, lv_color_hex(0xFFFFFF), 0);
     lv_obj_set_style_text_font(title, &ui_font_cyrillic_16, 0);
     lv_obj_center(title);
@@ -1080,25 +1080,25 @@ void ui_create_read_screen() {
     (void)back;
 
     read_status_label = lv_label_create(read_screen);
-    lv_label_set_text(read_status_label, "Ожидание ключа...");
+    lv_label_set_text(read_status_label, ui_translate("Ожидание ключа..."));
     lv_obj_set_style_text_font(read_status_label, &ui_font_cyrillic_20, 0);
     lv_obj_set_style_text_color(read_status_label, lv_color_hex(0x1565C0), 0);
     lv_obj_align(read_status_label, LV_ALIGN_CENTER, 0, -55);
 
     read_protocol_label = lv_label_create(read_screen);
-    lv_label_set_text(read_protocol_label, "");
+    lv_label_set_text(read_protocol_label, ui_translate(""));
     lv_obj_set_style_text_font(read_protocol_label, &ui_font_cyrillic_16, 0);
     lv_obj_set_style_text_color(read_protocol_label, lv_color_hex(0x424242), 0);
     lv_obj_align(read_protocol_label, LV_ALIGN_CENTER, 0, -20);
 
     read_id_label = lv_label_create(read_screen);
-    lv_label_set_text(read_id_label, "");
+    lv_label_set_text(read_id_label, ui_translate(""));
     lv_obj_set_style_text_font(read_id_label, &ui_font_cyrillic_18, 0);
     lv_obj_set_style_text_color(read_id_label, lv_color_hex(0x1A237E), 0);
     lv_obj_align(read_id_label, LV_ALIGN_CENTER, 0, 10);
 
     read_hint_label = lv_label_create(read_screen);
-    lv_label_set_text(read_hint_label, "Поднесите ключ к считывателю DS9092");
+    lv_label_set_text(read_hint_label, ui_translate("Поднесите ключ к считывателю DS9092"));
     lv_obj_set_style_text_font(read_hint_label, &ui_font_cyrillic_12, 0);
     lv_obj_set_style_text_color(read_hint_label, lv_color_hex(0x9E9E9E), 0);
     lv_obj_align(read_hint_label, LV_ALIGN_CENTER, 0, 50);
@@ -1110,7 +1110,7 @@ void ui_create_read_screen() {
     lv_obj_set_style_radius(read_save_btn, 8, 0);
 
     lv_obj_t* save_label = lv_label_create(read_save_btn);
-    lv_label_set_text(save_label, "Сохранить");
+    lv_label_set_text(save_label, ui_translate("Сохранить"));
     lv_obj_center(save_label);
 
     lv_obj_add_flag(read_save_btn, LV_OBJ_FLAG_HIDDEN);
@@ -1124,7 +1124,7 @@ void ui_create_read_screen() {
     lv_obj_set_style_radius(read_write_btn, 8, 0);
 
     lv_obj_t* write_label = lv_label_create(read_write_btn);
-    lv_label_set_text(write_label, "На запись");
+    lv_label_set_text(write_label, ui_translate("На запись"));
     lv_obj_center(write_label);
 
     lv_obj_add_flag(read_write_btn, LV_OBJ_FLAG_HIDDEN);
@@ -1144,7 +1144,7 @@ void ui_create_emulate_screen() {
     (void)back;
 
     lv_obj_t* title = lv_label_create(emulate_screen);
-    lv_label_set_text(title, "Режим эмуляции");
+    lv_label_set_text(title, ui_translate("Режим эмуляции"));
     lv_obj_set_style_text_font(title, &ui_font_cyrillic_20, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0x1A237E), 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 8);
@@ -1158,19 +1158,19 @@ void ui_create_emulate_screen() {
     lv_obj_add_flag(emu_indicator, LV_OBJ_FLAG_HIDDEN);
 
     emu_status_label = lv_label_create(emulate_screen);
-    lv_label_set_text(emu_status_label, "Выберите ключ для эмуляции");
+    lv_label_set_text(emu_status_label, ui_translate("Выберите ключ для эмуляции"));
     lv_obj_set_style_text_font(emu_status_label, &ui_font_cyrillic_16, 0);
     lv_obj_set_style_text_color(emu_status_label, lv_color_hex(0x424242), 0);
     lv_obj_align(emu_status_label, LV_ALIGN_CENTER, 0, -60);
 
     emu_protocol_label = lv_label_create(emulate_screen);
-    lv_label_set_text(emu_protocol_label, "");
+    lv_label_set_text(emu_protocol_label, ui_translate(""));
     lv_obj_set_style_text_font(emu_protocol_label, &ui_font_cyrillic_14, 0);
     lv_obj_set_style_text_color(emu_protocol_label, lv_color_hex(0x757575), 0);
     lv_obj_align(emu_protocol_label, LV_ALIGN_CENTER, 0, -35);
 
     emu_id_label = lv_label_create(emulate_screen);
-    lv_label_set_text(emu_id_label, "");
+    lv_label_set_text(emu_id_label, ui_translate(""));
     lv_obj_set_style_text_font(emu_id_label, &ui_font_cyrillic_18, 0);
     lv_obj_set_style_text_color(emu_id_label, lv_color_hex(0x1A237E), 0);
     lv_obj_align(emu_id_label, LV_ALIGN_CENTER, 0, -10);
@@ -1215,14 +1215,14 @@ void ui_create_emulate_screen() {
 
     if (count == 0) {
         lv_obj_t* empty_lbl = lv_label_create(emu_key_list);
-        lv_label_set_text(empty_lbl, "Нет ключей. Сохраните ключ\nчерез экран чтения.");
+        lv_label_set_text(empty_lbl, ui_translate("Нет ключей. Сохраните ключ\nчерез экран чтения."));
         lv_obj_set_style_text_font(empty_lbl, &ui_font_cyrillic_12, 0);
         lv_obj_set_style_text_color(empty_lbl, lv_color_hex(0x9E9E9E), 0);
         lv_obj_align(empty_lbl, LV_ALIGN_TOP_LEFT, 6, 20);
         lv_obj_set_height(emu_key_list, 80);
     } else {
         lv_obj_t* section_label = lv_label_create(emu_key_list);
-        lv_label_set_text(section_label, "Последние считанные:");
+        lv_label_set_text(section_label, ui_translate("Последние считанные:"));
         lv_obj_set_style_text_font(section_label, &ui_font_cyrillic_12, 0);
         lv_obj_set_style_text_color(section_label, lv_color_hex(0x9E9E9E), 0);
         lv_obj_align(section_label, LV_ALIGN_TOP_LEFT, 6, y_offset);
@@ -1270,7 +1270,7 @@ void ui_create_emulate_screen() {
         lv_obj_set_style_radius(emu_library_btn, 6, 0);
 
         lv_obj_t* lib_label = lv_label_create(emu_library_btn);
-        lv_label_set_text(lib_label, "Выбрать из библиотеки");
+        lv_label_set_text(lib_label, ui_translate("Выбрать из библиотеки"));
         lv_obj_set_style_text_font(lib_label, &ui_font_cyrillic_12, 0);
         lv_obj_center(lib_label);
 
@@ -1297,7 +1297,7 @@ void ui_create_emulate_screen() {
     emu_library_search_textarea = lv_textarea_create(emulate_screen);
     lv_obj_set_size(emu_library_search_textarea, 280, 30);
     lv_obj_set_pos(emu_library_search_textarea, 20, 18);
-    lv_textarea_set_placeholder_text(emu_library_search_textarea, "Поиск по названию...");
+    lv_textarea_set_placeholder_text(emu_library_search_textarea, ui_translate("Поиск по названию..."));
     lv_textarea_set_one_line(emu_library_search_textarea, true);
     lv_obj_set_style_radius(emu_library_search_textarea, 6, 0);
     lv_obj_add_flag(emu_library_search_textarea, LV_OBJ_FLAG_HIDDEN);
@@ -1316,9 +1316,9 @@ static void write_action_handler(lv_event_t* e) {
     }
     key_read_result_t key = ibutton_get_last_result();
     if (!key.valid) {
-        lv_label_set_text(write_status_label, "Нет считанного ключа");
+        lv_label_set_text(write_status_label, ui_translate("Нет считанного ключа"));
         lv_obj_set_style_text_color(write_status_label, lv_color_hex(0xC62828), 0);
-        lv_label_set_text(write_result_label, "Выберите ключ из библиотеки или считайте в режиме Чтение");
+        lv_label_set_text(write_result_label, ui_translate("Выберите ключ из библиотеки или считайте в режиме Чтение"));
         return;
     }
     ui_show_screen(SCREEN_WRITE_BLANK_SELECT);
@@ -1342,7 +1342,7 @@ static void write_library_refresh() {
 
     if (count == 0) {
         lv_obj_t* empty_lbl = lv_label_create(write_library_list_container);
-        lv_label_set_text(empty_lbl, "Библиотека пуста.");
+        lv_label_set_text(empty_lbl, ui_translate("Библиотека пуста."));
         lv_obj_set_style_text_font(empty_lbl, &ui_font_cyrillic_12, 0);
         lv_obj_set_style_text_color(empty_lbl, lv_color_hex(0x9E9E9E), 0);
         lv_obj_align(empty_lbl, LV_ALIGN_CENTER, 0, 0);
@@ -1364,7 +1364,7 @@ static void write_library_refresh() {
 
     if (display_count == 0) {
         lv_obj_t* empty_lbl = lv_label_create(write_library_list_container);
-        lv_label_set_text(empty_lbl, "Ничего не найдено");
+        lv_label_set_text(empty_lbl, ui_translate("Ничего не найдено"));
         lv_obj_set_style_text_font(empty_lbl, &ui_font_cyrillic_12, 0);
         lv_obj_set_style_text_color(empty_lbl, lv_color_hex(0x9E9E9E), 0);
         lv_obj_align(empty_lbl, LV_ALIGN_CENTER, 0, 0);
@@ -1480,7 +1480,7 @@ void ui_write_set_key(const key_storage_entry_t* entry) {
     write_library_entry = *entry;
 
     if (write_status_label != nullptr) {
-        lv_label_set_text(write_status_label, "Ключ из библиотеки");
+        lv_label_set_text(write_status_label, ui_translate("Ключ из библиотеки"));
         lv_obj_set_style_text_color(write_status_label, lv_color_hex(0x2E7D32), 0);
     }
     if (write_protocol_label != nullptr) {
@@ -1504,7 +1504,7 @@ void ui_write_set_key(const key_storage_entry_t* entry) {
         lv_label_set_text(write_hint_label, buf);
     }
     if (write_result_label != nullptr) {
-        lv_label_set_text(write_result_label, "");
+        lv_label_set_text(write_result_label, ui_translate(""));
     }
 }
 
@@ -1522,9 +1522,9 @@ void ui_write_start() {
     } else {
         key_read_result_t key = ibutton_get_last_result();
         if (!key.valid) {
-            lv_label_set_text(write_status_label, "Нет считанного ключа");
+            lv_label_set_text(write_status_label, ui_translate("Нет считанного ключа"));
             lv_obj_set_style_text_color(write_status_label, lv_color_hex(0xC62828), 0);
-            lv_label_set_text(write_result_label, "Выберите ключ из библиотеки или считайте в режиме Чтение");
+            lv_label_set_text(write_result_label, ui_translate("Выберите ключ из библиотеки или считайте в режиме Чтение"));
             return;
         }
         id_length = key.id_length;
@@ -1535,15 +1535,15 @@ void ui_write_start() {
 
     writer_reset();
     if (!writer_start_with_blank(id, id_length, protocol, selected_blank)) {
-        lv_label_set_text(write_status_label, "Устройство занято");
+        lv_label_set_text(write_status_label, ui_translate("Устройство занято"));
         lv_obj_set_style_text_color(write_status_label, lv_color_hex(0xC62828), 0);
         return;
     }
 
-    lv_label_set_text(write_status_label, "Программирование...");
+    lv_label_set_text(write_status_label, ui_translate("Программирование..."));
     lv_obj_set_style_text_color(write_status_label, lv_color_hex(0xE65100), 0);
-    lv_label_set_text(write_result_label, "");
-    lv_label_set_text(write_hint_label, "Не убирайте таблетку...");
+    lv_label_set_text(write_result_label, ui_translate(""));
+    lv_label_set_text(write_hint_label, ui_translate("Не убирайте таблетку..."));
     lv_obj_add_flag(write_action_btn, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -1554,7 +1554,7 @@ static void write_verify_handler(lv_event_t* e) {
 
     if (write_verify_key_length == 0) return;
 
-    lv_label_set_text(write_verify_result_label, "Чтение... Поднесите таблетку к считывателю.");
+    lv_label_set_text(write_verify_result_label, ui_translate("Чтение... Поднесите таблетку к считывателю."));
     lv_obj_set_style_text_color(write_verify_result_label, lv_color_hex(0xE65100), 0);
     lv_obj_clear_flag(write_verify_result_label, LV_OBJ_FLAG_HIDDEN);
 
@@ -1562,7 +1562,7 @@ static void write_verify_handler(lv_event_t* e) {
     key_read_result_t read_result = ibutton_get_last_result();
 
     if (!read_result.valid || read_result.id_length == 0) {
-        lv_label_set_text(write_verify_result_label, "Ключ не обнаружен. Поднесите таблетку.");
+        lv_label_set_text(write_verify_result_label, ui_translate("Ключ не обнаружен. Поднесите таблетку."));
         lv_obj_set_style_text_color(write_verify_result_label, lv_color_hex(0xC62828), 0);
         return;
     }
@@ -1578,7 +1578,7 @@ static void write_verify_handler(lv_event_t* e) {
     }
 
     if (match) {
-        lv_label_set_text(write_verify_result_label, "ID совпадает! Запись подтверждена.");
+        lv_label_set_text(write_verify_result_label, ui_translate("ID совпадает! Запись подтверждена."));
         lv_obj_set_style_text_color(write_verify_result_label, lv_color_hex(0x2E7D32), 0);
     } else {
         char read_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
@@ -1609,15 +1609,15 @@ static void write_timer_cb(lv_timer_t* timer) {
     const write_result_t* wr = writer_get_result();
 
     if (wr->state == WRITE_PROGRAMMING) {
-        lv_label_set_text(write_status_label, "Программирование...");
+        lv_label_set_text(write_status_label, ui_translate("Программирование..."));
         lv_obj_set_style_text_color(write_status_label, lv_color_hex(0xE65100), 0);
-        lv_label_set_text(write_result_label, "");
+        lv_label_set_text(write_result_label, ui_translate(""));
         lv_obj_add_flag(write_action_btn, LV_OBJ_FLAG_HIDDEN);
     } else if (wr->state == WRITE_VERIFYING) {
-        lv_label_set_text(write_status_label, "Верификация...");
+        lv_label_set_text(write_status_label, ui_translate("Верификация..."));
         lv_obj_set_style_text_color(write_status_label, lv_color_hex(0xE65100), 0);
     } else if (wr->state == WRITE_SUCCESS) {
-        lv_label_set_text(write_status_label, "Запись успешна!");
+        lv_label_set_text(write_status_label, ui_translate("Запись успешна!"));
         lv_obj_set_style_text_color(write_status_label, lv_color_hex(0x2E7D32), 0);
 
         char buf[80];
@@ -1639,11 +1639,11 @@ static void write_timer_cb(lv_timer_t* timer) {
         }
         lv_obj_set_style_text_color(write_result_label, lv_color_hex(0x1A237E), 0);
 
-        lv_label_set_text(write_hint_label, "");
+        lv_label_set_text(write_hint_label, ui_translate(""));
         lv_obj_clear_flag(write_action_btn, LV_OBJ_FLAG_HIDDEN);
         lv_obj_clean(write_action_btn);
         lv_obj_t* btn_label = lv_label_create(write_action_btn);
-        lv_label_set_text(btn_label, "Готово");
+        lv_label_set_text(btn_label, ui_translate("Готово"));
         lv_obj_center(btn_label);
         lv_obj_set_style_bg_color(write_action_btn, lv_color_hex(0x2E7D32), 0);
 
@@ -1662,21 +1662,21 @@ static void write_timer_cb(lv_timer_t* timer) {
             lv_obj_clear_flag(write_verify_btn, LV_OBJ_FLAG_HIDDEN);
         }
         if (write_verify_result_label != nullptr) {
-            lv_label_set_text(write_verify_result_label, "");
+            lv_label_set_text(write_verify_result_label, ui_translate(""));
             lv_obj_add_flag(write_verify_result_label, LV_OBJ_FLAG_HIDDEN);
         }
     } else if (wr->state == WRITE_ERROR) {
-        lv_label_set_text(write_status_label, "Ошибка записи");
+        lv_label_set_text(write_status_label, ui_translate("Ошибка записи"));
         lv_obj_set_style_text_color(write_status_label, lv_color_hex(0xC62828), 0);
 
         lv_label_set_text(write_result_label, wr->error_msg);
         lv_obj_set_style_text_color(write_result_label, lv_color_hex(0xC62828), 0);
 
-        lv_label_set_text(write_hint_label, "Проверьте контакт и повторите");
+        lv_label_set_text(write_hint_label, ui_translate("Проверьте контакт и повторите"));
         lv_obj_clear_flag(write_action_btn, LV_OBJ_FLAG_HIDDEN);
         lv_obj_clean(write_action_btn);
         lv_obj_t* btn_label = lv_label_create(write_action_btn);
-        lv_label_set_text(btn_label, "Повторить");
+        lv_label_set_text(btn_label, ui_translate("Повторить"));
         lv_obj_center(btn_label);
         lv_obj_set_style_bg_color(write_action_btn, lv_color_hex(0xE65100), 0);
 
@@ -1703,37 +1703,37 @@ void ui_create_write_screen() {
     (void)back;
 
     lv_obj_t* title = lv_label_create(write_screen);
-    lv_label_set_text(title, "Запись ключа");
+    lv_label_set_text(title, ui_translate("Запись ключа"));
     lv_obj_set_style_text_font(title, &ui_font_cyrillic_20, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0x1A237E), 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 8);
 
     write_status_label = lv_label_create(write_screen);
-    lv_label_set_text(write_status_label, "Ожидание...");
+    lv_label_set_text(write_status_label, ui_translate("Ожидание..."));
     lv_obj_set_style_text_font(write_status_label, &ui_font_cyrillic_18, 0);
     lv_obj_set_style_text_color(write_status_label, lv_color_hex(0x424242), 0);
     lv_obj_align(write_status_label, LV_ALIGN_CENTER, 0, -70);
 
     write_protocol_label = lv_label_create(write_screen);
-    lv_label_set_text(write_protocol_label, "");
+    lv_label_set_text(write_protocol_label, ui_translate(""));
     lv_obj_set_style_text_font(write_protocol_label, &ui_font_cyrillic_14, 0);
     lv_obj_set_style_text_color(write_protocol_label, lv_color_hex(0x757575), 0);
     lv_obj_align(write_protocol_label, LV_ALIGN_CENTER, 0, -42);
 
     write_id_label = lv_label_create(write_screen);
-    lv_label_set_text(write_id_label, "");
+    lv_label_set_text(write_id_label, ui_translate(""));
     lv_obj_set_style_text_font(write_id_label, &ui_font_cyrillic_16, 0);
     lv_obj_set_style_text_color(write_id_label, lv_color_hex(0x1A237E), 0);
     lv_obj_align(write_id_label, LV_ALIGN_CENTER, 0, -18);
 
     write_hint_label = lv_label_create(write_screen);
-    lv_label_set_text(write_hint_label, "Вставьте чистую таблетку в DS9092");
+    lv_label_set_text(write_hint_label, ui_translate("Вставьте чистую таблетку в DS9092"));
     lv_obj_set_style_text_font(write_hint_label, &ui_font_cyrillic_12, 0);
     lv_obj_set_style_text_color(write_hint_label, lv_color_hex(0x9E9E9E), 0);
     lv_obj_align(write_hint_label, LV_ALIGN_CENTER, 0, 10);
 
     write_result_label = lv_label_create(write_screen);
-    lv_label_set_text(write_result_label, "");
+    lv_label_set_text(write_result_label, ui_translate(""));
     lv_obj_set_style_text_font(write_result_label, &ui_font_cyrillic_14, 0);
     lv_obj_set_style_text_color(write_result_label, lv_color_hex(0x424242), 0);
     lv_obj_align(write_result_label, LV_ALIGN_CENTER, 0, 38);
@@ -1745,7 +1745,7 @@ void ui_create_write_screen() {
     lv_obj_set_style_radius(write_action_btn, 8, 0);
 
     lv_obj_t* btn_label = lv_label_create(write_action_btn);
-    lv_label_set_text(btn_label, "Записать");
+    lv_label_set_text(btn_label, ui_translate("Записать"));
     lv_obj_center(btn_label);
 
     lv_obj_add_event_cb(write_action_btn, write_action_handler, LV_EVENT_CLICKED, nullptr);
@@ -1758,13 +1758,13 @@ void ui_create_write_screen() {
     lv_obj_add_flag(write_verify_btn, LV_OBJ_FLAG_HIDDEN);
 
     lv_obj_t* verify_btn_lbl = lv_label_create(write_verify_btn);
-    lv_label_set_text(verify_btn_lbl, "Проверить чтением");
+    lv_label_set_text(verify_btn_lbl, ui_translate("Проверить чтением"));
     lv_obj_center(verify_btn_lbl);
 
     lv_obj_add_event_cb(write_verify_btn, write_verify_handler, LV_EVENT_CLICKED, nullptr);
 
     write_verify_result_label = lv_label_create(write_screen);
-    lv_label_set_text(write_verify_result_label, "");
+    lv_label_set_text(write_verify_result_label, ui_translate(""));
     lv_obj_set_style_text_font(write_verify_result_label, &ui_font_cyrillic_12, 0);
     lv_obj_set_style_text_color(write_verify_result_label, lv_color_hex(0x424242), 0);
     lv_obj_align(write_verify_result_label, LV_ALIGN_CENTER, 0, 180);
@@ -1805,7 +1805,7 @@ void ui_create_write_screen() {
         snprintf(buf, sizeof(buf), "Ключ: %s", write_library_entry.name);
         lv_label_set_text(write_hint_label, buf);
 
-        lv_label_set_text(write_status_label, "Ключ из библиотеки");
+        lv_label_set_text(write_status_label, ui_translate("Ключ из библиотеки"));
         lv_obj_set_style_text_color(write_status_label, lv_color_hex(0x2E7D32), 0);
     } else {
         key_read_result_t last = ibutton_get_last_result();
@@ -1823,13 +1823,13 @@ void ui_create_write_screen() {
             *p = '\0';
             lv_label_set_text(write_id_label, id_buf);
 
-            lv_label_set_text(write_status_label, "Ключ готов к записи");
+            lv_label_set_text(write_status_label, ui_translate("Ключ готов к записи"));
             lv_obj_set_style_text_color(write_status_label, lv_color_hex(0x2E7D32), 0);
-            lv_label_set_text(write_hint_label, "Вставьте чистую таблетку в DS9092");
+            lv_label_set_text(write_hint_label, ui_translate("Вставьте чистую таблетку в DS9092"));
         } else {
-            lv_label_set_text(write_status_label, "Сначала считайте ключ");
+            lv_label_set_text(write_status_label, ui_translate("Сначала считайте ключ"));
             lv_obj_set_style_text_color(write_status_label, lv_color_hex(0x9E9E9E), 0);
-            lv_label_set_text(write_hint_label, "Или выберите ключ из библиотеки");
+            lv_label_set_text(write_hint_label, ui_translate("Или выберите ключ из библиотеки"));
         }
     }
 
@@ -1840,7 +1840,7 @@ void ui_create_write_screen() {
     lv_obj_set_style_radius(write_library_select_btn, 6, 0);
 
     lv_obj_t* lib_btn_label = lv_label_create(write_library_select_btn);
-    lv_label_set_text(lib_btn_label, "Выбрать из библиотеки");
+    lv_label_set_text(lib_btn_label, ui_translate("Выбрать из библиотеки"));
     lv_obj_center(lib_btn_label);
 
     lv_obj_add_event_cb(write_library_select_btn, write_pick_lib_handler, LV_EVENT_CLICKED, nullptr);
@@ -1850,7 +1850,7 @@ void ui_create_write_screen() {
     write_library_search_textarea = lv_textarea_create(write_screen);
     lv_obj_set_size(write_library_search_textarea, 280, 30);
     lv_obj_set_pos(write_library_search_textarea, 20, 18);
-    lv_textarea_set_placeholder_text(write_library_search_textarea, "Поиск по названию...");
+    lv_textarea_set_placeholder_text(write_library_search_textarea, ui_translate("Поиск по названию..."));
     lv_textarea_set_one_line(write_library_search_textarea, true);
     lv_obj_set_style_radius(write_library_search_textarea, 6, 0);
     lv_obj_add_flag(write_library_search_textarea, LV_OBJ_FLAG_HIDDEN);
@@ -1884,13 +1884,13 @@ void ui_create_library_screen() {
     (void)back;
 
     lv_obj_t* title = lv_label_create(library_screen);
-    lv_label_set_text(title, "Библиотека ключей");
+    lv_label_set_text(title, ui_translate("Библиотека ключей"));
     lv_obj_set_style_text_font(title, &ui_font_cyrillic_20, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0x1A237E), 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 8);
 
     library_status_label = lv_label_create(library_screen);
-    lv_label_set_text(library_status_label, "Загрузка...");
+    lv_label_set_text(library_status_label, ui_translate("Загрузка..."));
     lv_obj_set_style_text_font(library_status_label, &ui_font_cyrillic_12, 0);
     lv_obj_set_style_text_color(library_status_label, lv_color_hex(0x9E9E9E), 0);
     lv_obj_align(library_status_label, LV_ALIGN_TOP_MID, 0, 36);
@@ -1898,7 +1898,7 @@ void ui_create_library_screen() {
     library_search_textarea = lv_textarea_create(library_screen);
     lv_obj_set_size(library_search_textarea, 280, 34);
     lv_obj_align(library_search_textarea, LV_ALIGN_TOP_MID, 0, 60);
-    lv_textarea_set_placeholder_text(library_search_textarea, "Поиск по названию...");
+    lv_textarea_set_placeholder_text(library_search_textarea, ui_translate("Поиск по названию..."));
     lv_textarea_set_one_line(library_search_textarea, true);
     lv_obj_set_style_radius(library_search_textarea, 6, 0);
     lv_obj_add_event_cb(library_search_textarea, library_search_handler, LV_EVENT_VALUE_CHANGED, nullptr);
@@ -1918,14 +1918,14 @@ void ui_create_library_screen() {
     lv_obj_set_scrollbar_mode(library_list, LV_SCROLLBAR_MODE_AUTO);
 
     lv_obj_t* empty_lbl = lv_label_create(library_list);
-    lv_label_set_text(empty_lbl, "Библиотека пуста.\nСохраните ключ через экран чтения.");
+    lv_label_set_text(empty_lbl, ui_translate("Библиотека пуста.\nСохраните ключ через экран чтения."));
     lv_obj_set_style_text_font(empty_lbl, &ui_font_cyrillic_14, 0);
     lv_obj_set_style_text_color(empty_lbl, lv_color_hex(0x9E9E9E), 0);
     lv_obj_align(empty_lbl, LV_ALIGN_CENTER, 0, 0);
     library_empty_label = empty_lbl;
 
     if (!key_storage_available()) {
-        lv_label_set_text(library_status_label, "SD-карта не найдена");
+        lv_label_set_text(library_status_label, ui_translate("SD-карта не найдена"));
         lv_obj_set_style_text_color(library_status_label, lv_color_hex(0xC62828), 0);
     } else {
         ui_library_refresh();
@@ -1953,25 +1953,25 @@ void ui_create_save_key_screen() {
     lv_obj_add_event_cb(back, save_cancel_handler, LV_EVENT_CLICKED, nullptr);
 
     lv_obj_t* title = lv_label_create(save_key_screen);
-    lv_label_set_text(title, "Сохранить ключ");
+    lv_label_set_text(title, ui_translate("Сохранить ключ"));
     lv_obj_set_style_text_font(title, &ui_font_cyrillic_20, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0x1A237E), 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 8);
 
     save_protocol_label = lv_label_create(save_key_screen);
-    lv_label_set_text(save_protocol_label, "");
+    lv_label_set_text(save_protocol_label, ui_translate(""));
     lv_obj_set_style_text_font(save_protocol_label, &ui_font_cyrillic_14, 0);
     lv_obj_set_style_text_color(save_protocol_label, lv_color_hex(0x757575), 0);
     lv_obj_align(save_protocol_label, LV_ALIGN_TOP_LEFT, 8, 46);
 
     save_id_label = lv_label_create(save_key_screen);
-    lv_label_set_text(save_id_label, "");
+    lv_label_set_text(save_id_label, ui_translate(""));
     lv_obj_set_style_text_font(save_id_label, &ui_font_cyrillic_14, 0);
     lv_obj_set_style_text_color(save_id_label, lv_color_hex(0x1A237E), 0);
     lv_obj_align(save_id_label, LV_ALIGN_TOP_LEFT, 8, 64);
 
     lv_obj_t* name_lbl = lv_label_create(save_key_screen);
-    lv_label_set_text(name_lbl, "Название:");
+    lv_label_set_text(name_lbl, ui_translate("Название:"));
     lv_obj_set_style_text_font(name_lbl, &ui_font_cyrillic_12, 0);
     lv_obj_set_style_text_color(name_lbl, lv_color_hex(0x424242), 0);
     lv_obj_align(name_lbl, LV_ALIGN_TOP_LEFT, 8, 88);
@@ -1979,7 +1979,7 @@ void ui_create_save_key_screen() {
     save_name_textarea = lv_textarea_create(save_key_screen);
     lv_obj_set_size(save_name_textarea, 300, 36);
     lv_obj_align(save_name_textarea, LV_ALIGN_TOP_LEFT, 8, 106);
-    lv_textarea_set_placeholder_text(save_name_textarea, "Введите название ключа");
+    lv_textarea_set_placeholder_text(save_name_textarea, ui_translate("Введите название ключа"));
     lv_textarea_set_one_line(save_name_textarea, true);
     lv_obj_set_style_radius(save_name_textarea, 6, 0);
     lv_obj_set_style_border_color(save_name_textarea, lv_color_hex(0x1565C0), 0);
@@ -1993,12 +1993,12 @@ void ui_create_save_key_screen() {
     lv_obj_set_style_radius(save_btn, 8, 0);
 
     lv_obj_t* save_btn_lbl = lv_label_create(save_btn);
-    lv_label_set_text(save_btn_lbl, "Сохранить");
+    lv_label_set_text(save_btn_lbl, ui_translate("Сохранить"));
     lv_obj_center(save_btn_lbl);
     lv_obj_add_event_cb(save_btn, save_confirm_handler, LV_EVENT_CLICKED, nullptr);
 
     save_status_label = lv_label_create(save_key_screen);
-    lv_label_set_text(save_status_label, "");
+    lv_label_set_text(save_status_label, ui_translate(""));
     lv_obj_set_style_text_font(save_status_label, &ui_font_cyrillic_12, 0);
     lv_obj_align(save_status_label, LV_ALIGN_BOTTOM_MID, 0, -36);
 
@@ -2035,7 +2035,7 @@ void ui_create_blank_select_screen() {
     lv_obj_add_event_cb(back, back_button_handler, LV_EVENT_CLICKED, nullptr);
 
     lv_obj_t* title = lv_label_create(blank_select_screen);
-    lv_label_set_text(title, "Выбор типа болванки");
+    lv_label_set_text(title, ui_translate("Выбор типа болванки"));
     lv_obj_set_style_text_font(title, &ui_font_cyrillic_20, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0x1A237E), 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 8);
@@ -2092,11 +2092,79 @@ void ui_create_blank_select_screen() {
 
 // ─── Settings screen ──────────────────────────────────────────────
 
+static const char* ui_translate(const char* ru) {
+    if (!settings_language_en || ru == nullptr) return ru;
+    if (strcmp(ru, "Главная") == 0) return "Home";
+    if (strcmp(ru, "Чтение") == 0) return "Read";
+    if (strcmp(ru, "Режим чтения") == 0) return "Read mode";
+    if (strcmp(ru, "Ожидание ключа...") == 0) return "Waiting for key...";
+    if (strcmp(ru, "Поднесите ключ к считывателю DS9092") == 0) return "Place a key on the DS9092 reader";
+    if (strcmp(ru, "Сохранить") == 0) return "Save";
+    if (strcmp(ru, "На запись") == 0) return "Write";
+    if (strcmp(ru, "Режим эмуляции") == 0) return "Emulation mode";
+    if (strcmp(ru, "Выберите ключ для эмуляции") == 0) return "Select a key to emulate";
+    if (strcmp(ru, "Библиотека ключей") == 0) return "Key library";
+    if (strcmp(ru, "Поиск по названию...") == 0) return "Search by name...";
+    if (strcmp(ru, "Выбрать из библиотеки") == 0) return "Choose from library";
+    if (strcmp(ru, "Запись iButton-ключа") == 0) return "Write iButton key";
+    if (strcmp(ru, "Введите ID ключа для записи") == 0) return "Enter key ID to write";
+    if (strcmp(ru, "Тип болванки") == 0) return "Blank type";
+    if (strcmp(ru, "Записать") == 0) return "Write";
+    if (strcmp(ru, "Запись") == 0) return "Write";
+    if (strcmp(ru, "Настройки") == 0) return "Settings";
+    if (strcmp(ru, "Язык интерфейса") == 0) return "Interface language";
+    if (strcmp(ru, "Индикатор батареи") == 0) return "Battery indicator";
+    if (strcmp(ru, "Строка поиска") == 0) return "Search field";
+    if (strcmp(ru, "Экранная клавиатура") == 0) return "On-screen keyboard";
+    if (strcmp(ru, "Показывать уровень заряда на всех экранах") == 0) return "Show battery level on all screens";
+    if (strcmp(ru, "Показывать поиск в библиотеке и модальных окнах") == 0) return "Show search in library and dialogs";
+    if (strcmp(ru, "Показывать клавиатуру для ввода текста") == 0) return "Show the on-screen text keyboard";
+    if (strcmp(ru, "Выберите язык интерфейса") == 0) return "Select interface language";
+    if (strcmp(ru, "Сначала считайте ключ") == 0) return "Read a key first";
+    if (strcmp(ru, "Ключ готов к записи") == 0) return "Key ready to write";
+    if (strcmp(ru, "Ключ из библиотеки") == 0) return "Key from library";
+    if (strcmp(ru, "Вставьте чистую таблетку в DS9092") == 0) return "Insert a blank key into DS9092";
+    if (strcmp(ru, "Или выберите ключ из библиотеки") == 0) return "Or choose a key from the library";
+    if (strcmp(ru, "Библиотека пуста") == 0) return "Library is empty";
+    if (strcmp(ru, "Загрузка...") == 0) return "Loading...";
+    if (strcmp(ru, "Ошибка") == 0) return "Error";
+    if (strcmp(ru, "Повторить") == 0) return "Retry";
+    if (strcmp(ru, "Удалить") == 0) return "Delete";
+    if (strcmp(ru, "Отмена") == 0) return "Cancel";
+    if (strcmp(ru, "Закрыть") == 0) return "Close";
+    if (strcmp(ru, "Подтвердить") == 0) return "Confirm";
+    if (strcmp(ru, "Выберите ключ") == 0) return "Select a key";
+    if (strcmp(ru, "Нет сохранённых ключей") == 0) return "No saved keys";
+    if (strcmp(ru, "Сохранить ключ") == 0) return "Save key";
+    if (strcmp(ru, "Введите название ключа") == 0) return "Enter key name";
+    if (strcmp(ru, "Название ключа") == 0) return "Key name";
+    if (strcmp(ru, "Протокол") == 0) return "Protocol";
+    if (strcmp(ru, "ID ключа") == 0) return "Key ID";
+    if (strcmp(ru, "Ключ успешно сохранён") == 0) return "Key saved successfully";
+    if (strcmp(ru, "Ошибка сохранения ключа") == 0) return "Failed to save key";
+    if (strcmp(ru, "Эмуляция активна") == 0) return "Emulation active";
+    if (strcmp(ru, "Остановить эмуляцию") == 0) return "Stop emulation";
+    if (strcmp(ru, "Начать эмуляцию") == 0) return "Start emulation";
+    if (strcmp(ru, "Считывание...") == 0) return "Reading...";
+    if (strcmp(ru, "Ключ считан") == 0) return "Key read";
+    if (strcmp(ru, "Неизвестный ключ") == 0) return "Unknown key";
+    if (strcmp(ru, "Подключите ключ") == 0) return "Connect a key";
+    if (strcmp(ru, "Назад") == 0) return "Back";
+    return ru;
+}
+
 static void settings_language_changed(lv_event_t* e) {
     lv_obj_t* dd = (lv_obj_t*)lv_event_get_target(e);
     settings_language_en = (lv_dropdown_get_selected(dd) == 1);
     save_settings();
     // Rebuild the current screen immediately so the language selection is retained.
+    ui_create_main_menu();
+    ui_create_read_screen();
+    ui_create_emulate_screen();
+    ui_create_write_screen();
+    ui_create_library_screen();
+    ui_create_save_key_screen();
+    ui_create_blank_select_screen();
     ui_create_settings_screen();
     lv_scr_load(settings_screen);
 }
@@ -2357,7 +2425,7 @@ void ui_init() {
 
     // Battery indicator on top layer (visible on all screens)
     battery_label = lv_label_create(lv_layer_top());
-    lv_label_set_text(battery_label, "--%");
+    lv_label_set_text(battery_label, ui_translate("--%"));
     lv_obj_set_style_text_font(battery_label, &ui_font_cyrillic_12, 0);
     lv_obj_set_style_text_color(battery_label, lv_color_hex(0xFFFFFF), 0);
     lv_obj_align(battery_label, LV_ALIGN_TOP_RIGHT, -6, 6);
@@ -2391,12 +2459,12 @@ void ui_show_screen(screen_id_t screen) {
         key_ever_detected = false;
         last_key_seen_ms = 0;
         if (read_status_label != nullptr) {
-            lv_label_set_text(read_status_label, "Ожидание ключа...");
+            lv_label_set_text(read_status_label, ui_translate("Ожидание ключа..."));
             lv_obj_set_style_text_color(read_status_label, lv_color_hex(0x1565C0), 0);
         }
-        if (read_protocol_label != nullptr) lv_label_set_text(read_protocol_label, "");
-        if (read_id_label != nullptr) lv_label_set_text(read_id_label, "");
-        if (read_hint_label != nullptr) lv_label_set_text(read_hint_label, "Поднесите ключ к считывателю DS9092");
+        if (read_protocol_label != nullptr) lv_label_set_text(read_protocol_label, ui_translate(""));
+        if (read_id_label != nullptr) lv_label_set_text(read_id_label, ui_translate(""));
+        if (read_hint_label != nullptr) lv_label_set_text(read_hint_label, ui_translate("Поднесите ключ к считывателю DS9092"));
         if (read_save_btn != nullptr) lv_obj_add_flag(read_save_btn, LV_OBJ_FLAG_HIDDEN);
         if (read_write_btn != nullptr) lv_obj_add_flag(read_write_btn, LV_OBJ_FLAG_HIDDEN);
     }
