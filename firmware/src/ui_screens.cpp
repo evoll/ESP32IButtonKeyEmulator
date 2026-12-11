@@ -449,7 +449,6 @@ static void read_timer_cb(lv_timer_t* timer) {
 
     if (current_screen != SCREEN_READ) return;
 
-    ibutton_update();
     key_read_result_t result = ibutton_get_current_result();
 
     uint64_t now = millis();

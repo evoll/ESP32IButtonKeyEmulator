@@ -4,7 +4,7 @@
 #include <OneWire.h>
 
 #ifndef DS9092_PIN
-#define DS9092_PIN 18
+#define DS9092_PIN 2
 #endif
 
 const char* protocol_to_string(key_protocol_t protocol) {
@@ -168,6 +168,13 @@ key_read_result_t ibutton_get_current_result() {
 }
 
 void ibutton_update() {
+    // Limit active protocol probing to 20 Hz. Cyfral/Metakom detection emits
+    // reset pulses on the bus; doing this every 5 ms from loop() is needless
+    // bus activity and can disturb a key that is being presented.
+    static uint32_t last_scan_ms = 0;
+    const uint32_t now = millis();
+    if (now - last_scan_ms < 50) return;
+    last_scan_ms = now;
     current_result = read_ibutton();
     if (current_result.valid) {
         last_result = current_result;
