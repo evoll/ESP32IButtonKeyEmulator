@@ -1,0 +1,2 @@
+One-shot release trigger for the verified ESP32-S3 FNK0104B firmware build v1.0.1.
+This marker is removed after the release workflow completes.
