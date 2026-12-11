@@ -1,6 +1,7 @@
 #include "ui_screens.h"
 #include <Arduino.h>
 #include <Preferences.h>
+#include <string.h>
 
 // Generated from pinned Noto Sans sources by firmware/scripts/generate_fonts.py.
 // Montserrat remains the fallback for LVGL symbol glyphs.
