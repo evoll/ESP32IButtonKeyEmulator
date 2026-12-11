@@ -408,20 +408,31 @@ static void handle_write_post(AsyncWebServerRequest* request) {
     String protocol_str = extract_string(body, protocol_start);
     String blank_str = (blank_start >= 0) ? extract_string(body, blank_start) : "";
 
-    key_protocol_t protocol = PROTOCOL_DS1990A;
-    if (protocol_str == "Cyfral") protocol = PROTOCOL_CYFRAL;
+    key_protocol_t protocol = PROTOCOL_UNKNOWN;
+    if (protocol_str == "DS1990A") protocol = PROTOCOL_DS1990A;
+    else if (protocol_str == "Cyfral") protocol = PROTOCOL_CYFRAL;
     else if (protocol_str == "Metakom") protocol = PROTOCOL_METAKOM;
+    if (protocol == PROTOCOL_UNKNOWN) {
+        send_json(request, 400, "{\"error\":\"Неизвестный протокол\"}");
+        return;
+    }
 
     blank_type_t blank = blank_type_for_protocol(protocol);
     if (blank_str.length() > 0) {
         blank = blank_type_from_string(blank_str.c_str());
     }
 
+    if (key_id.length() == 0 || key_id.length() > IBUTTON_ID_MAX_BYTES * 2 ||
+        (key_id.length() % 2) != 0) {
+        send_json(request, 400, "{\"error\":\"Некорректная длина ID\"}");
+        return;
+    }
+
     uint8_t id_bytes[IBUTTON_ID_MAX_BYTES] = {0};
     uint8_t id_len = 0;
-    for (size_t i = 0; i < key_id.length() && i < IBUTTON_ID_MAX_BYTES * 2; i += 2) {
+    for (size_t i = 0; i < key_id.length(); i += 2) {
         char hi_c = key_id[i];
-        char lo_c = (i + 1 < key_id.length()) ? key_id[i + 1] : '0';
+        char lo_c = key_id[i + 1];
         auto hex_val = [](char ch) -> uint8_t {
             if (ch >= '0' && ch <= '9') return ch - '0';
             if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
