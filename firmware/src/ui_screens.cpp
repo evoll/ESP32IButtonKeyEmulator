@@ -237,7 +237,7 @@ static lv_obj_t* ui_create_keyboard(lv_obj_t* parent, lv_obj_t* textarea) {
     lv_obj_set_size(kb, 320, 112);
     lv_obj_align(kb, LV_ALIGN_BOTTOM_MID, 0, -2);
     lv_btnmatrix_set_map(kb, kb_en_lower_map);
-    lv_obj_set_style_text_font(kb, &ui_font_cyrillic_12, 0);
+    lv_obj_set_style_text_font(kb, &lv_font_montserrat_12, 0);
     lv_obj_add_flag(kb, LV_OBJ_FLAG_HIDDEN);
 
     custom_kb_state_t* s = (custom_kb_state_t*)malloc(sizeof(custom_kb_state_t));
@@ -1049,7 +1049,7 @@ void ui_create_main_menu() {
     // Settings gear button in title bar
     lv_obj_t* settings_btn = lv_btn_create(main_menu_screen);
     lv_obj_set_size(settings_btn, 36, 36);
-    lv_obj_set_pos(settings_btn, 320 - 42, 2);
+    lv_obj_set_pos(settings_btn, 6, 2);
     lv_obj_set_style_bg_color(settings_btn, lv_color_hex(0x3949AB), 0);
     lv_obj_set_style_radius(settings_btn, 6, 0);
     lv_obj_set_style_border_width(settings_btn, 1, 0);
@@ -1057,7 +1057,7 @@ void ui_create_main_menu() {
 
     lv_obj_t* settings_icon = lv_label_create(settings_btn);
     lv_label_set_text(settings_icon, LV_SYMBOL_SETTINGS);
-    lv_obj_set_style_text_font(settings_icon, &ui_font_cyrillic_18, 0);
+    lv_obj_set_style_text_font(settings_icon, &lv_font_montserrat_18, 0);
     lv_obj_set_style_text_color(settings_icon, lv_color_hex(0xFFFFFF), 0);
     lv_obj_center(settings_icon);
 
@@ -2340,7 +2340,24 @@ void ui_init() {
     ui_show_screen(SCREEN_MAIN_MENU);
 }
 
+static void ui_hide_all_virtual_keyboards() {
+    lv_obj_t* keyboards[] = {
+        emu_library_search_keyboard,
+        write_library_search_keyboard,
+        library_search_keyboard,
+        save_keyboard
+    };
+    for (lv_obj_t* keyboard : keyboards) {
+        if (keyboard != nullptr && lv_obj_is_valid(keyboard)) {
+            lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+}
+
 void ui_show_screen(screen_id_t screen) {
+    // Keyboards live on LVGL's global top layer; explicitly hide them before
+    // changing screens so they cannot remain over an unrelated menu.
+    ui_hide_all_virtual_keyboards();
     if (screen == SCREEN_READ && current_screen != SCREEN_READ) {
         key_ever_detected = false;
         last_key_seen_ms = 0;
