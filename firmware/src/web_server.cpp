@@ -58,6 +58,10 @@ static void handle_health(AsyncWebServerRequest* request) {
 }
 
 static void handle_read_start(AsyncWebServerRequest* request) {
+    if (writer_is_busy()) {
+        send_json(request, 503, "{\"error\":\"Устройство занято записью\"}");
+        return;
+    }
     // Clear the previous result so clients cannot mistake an old key for a new read.
     ibutton_clear_last_result();
     ui_show_screen(SCREEN_READ);
