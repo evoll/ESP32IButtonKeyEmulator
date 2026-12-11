@@ -59,7 +59,7 @@ git push origin vX.Y.Z
 
 Используйте фактический номер следующей версии вместо vX.Y.Z. Тег запускает публикацию готовой прошивки и развёртывание сайта.
 
-Для проверки workflow без немедленной публикации GitHub Release можно открыть Actions → Firmware Release & GitHub Pages → Run workflow, указать версию и оставить publish_release=false. Сборка и развёртывание Pages выполняются, но Release в этом режиме не создаётся.
+Для проверки сборки без публикации можно открыть Actions → Firmware Release & GitHub Pages → Run workflow, указать версию и оставить publish_release=false. Будут собраны и приложены к Actions-artifact готовые файлы, но GitHub Release и действующий сайт Pages не изменятся. Чтобы вручную опубликовать Release и обновить сайт, установите publish_release=true.
 
 ## GitHub Pages: первоначальная настройка
 
