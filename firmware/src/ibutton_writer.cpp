@@ -9,10 +9,6 @@
 #define DS9092_PIN 18
 #endif
 
-#ifndef FACTORIAL_READER_PIN
-#define FACTORIAL_READER_PIN 19
-#endif
-
 #define WRITE_CONFIRM_TIMEOUT_MS 50
 #define WRITE_VERIFY_DELAY_MS    50
 #define MAX_WRITE_RETRIES        2
@@ -23,9 +19,6 @@ static uint32_t write_start_ms = 0;
 static uint32_t programming_start_ms = 0;
 
 static factorial_result_t current_factorial = { FACTORIAL_IDLE, {0}, 0, "" };
-static uint32_t factorial_read_start_ms = 0;
-static int factorial_bit_count = 0;
-static uint32_t factorial_bits = 0;
 
 static const blank_info_t BLANK_INFO[BLANK_COUNT] = {
     { BLANK_RW1990,              "RW1990",              PROTOCOL_DS1990A, 60,  10,  15, true,  false },
