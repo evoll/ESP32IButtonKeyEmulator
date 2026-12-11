@@ -1,0 +1,562 @@
+#include "web_server.h"
+#include "web_content.h"
+#include "key_storage.h"
+#include "ibutton_reader.h"
+#include "ibutton_emulator.h"
+#include "ibutton_writer.h"
+
+#include <Arduino.h>
+#include <WiFi.h>
+#include <AsyncTCP.h>
+#include <ESPAsyncWebServer.h>
+
+static AsyncWebServer server(80);
+static bool wifi_connected = false;
+static char wifi_ip[16] = "0.0.0.0";
+
+static const char* AP_SSID = "iButton-Emulator";
+static const char* AP_PASS = "12345678";
+
+static void send_json(AsyncWebServerRequest* request, int code, const char* json) {
+    AsyncResponseStream* response = request->beginResponseStream("application/json");
+    response->setCode(code);
+    response->addHeader("Access-Control-Allow-Origin", "*");
+    response->addHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
+    response->addHeader("Access-Control-Allow-Headers", "Content-Type");
+    response->print(json);
+    request->send(response);
+}
+
+static void send_cors(AsyncWebServerRequest* request) {
+    AsyncWebServerResponse* response = request->beginResponse(204);
+    response->addHeader("Access-Control-Allow-Origin", "*");
+    response->addHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
+    response->addHeader("Access-Control-Allow-Headers", "Content-Type");
+    request->send(response);
+}
+
+// ─── Battery ──────────────────────────────────────────────────────
+
+static void handle_battery(AsyncWebServerRequest* request) {
+    int percentage = read_battery_percentage();
+    char json[128];
+    snprintf(json, sizeof(json),
+        "{\"percentage\":%d}", percentage);
+    send_json(request, 200, json);
+}
+
+static void handle_health(AsyncWebServerRequest* request) {
+    char json[256];
+    snprintf(json, sizeof(json),
+        "{\"status\":\"ok\",\"database\":\"%s\",\"mode\":\"%s\",\"ip\":\"%s\",\"timestamp\":%lu}",
+        key_storage_available() ? "connected" : "disconnected",
+        key_storage_available() ? "fullstack" : "static",
+        wifi_ip,
+        millis() / 1000);
+    send_json(request, 200, json);
+}
+
+static void handle_read(AsyncWebServerRequest* request) {
+    key_read_result_t result = ibutton_get_last_result();
+    char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
+    char* p = id_hex;
+    for (uint8_t i = 0; i < result.id_length; i++) {
+        p += sprintf(p, "%02X", result.id[i]);
+    }
+
+    char json[512];
+    if (result.valid) {
+        snprintf(json, sizeof(json),
+            "{\"valid\":true,\"protocol\":%d,\"protocol_name\":\"%s\",\"id_hex\":\"%s\",\"id_str\":\"%s\"}",
+            (int)result.protocol,
+            protocol_to_string(result.protocol),
+            id_hex,
+            result.id_str);
+    } else {
+        snprintf(json, sizeof(json), "{\"valid\":false}");
+    }
+    send_json(request, 200, json);
+}
+
+static void handle_keys_get(AsyncWebServerRequest* request) {
+    if (!key_storage_available()) {
+        send_json(request, 200, "[]");
+        return;
+    }
+
+    key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
+    int count = key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
+
+    String json = "[";
+    for (int i = 0; i < count; i++) {
+        if (i > 0) json += ",";
+
+        char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
+        char* p = id_hex;
+        for (uint8_t j = 0; j < entries[i].id_length; j++) {
+            p += sprintf(p, "%02X", entries[i].id[j]);
+        }
+
+        const char* proto_name = protocol_to_string(entries[i].protocol);
+
+        char id_str[32];
+        snprintf(id_str, sizeof(id_str), "idx_%u", entries[i].index);
+
+        char created[32];
+        if (entries[i].timestamp > 0) {
+            unsigned long epoch = entries[i].timestamp;
+            snprintf(created, sizeof(created), "%lu", epoch);
+        } else {
+            snprintf(created, sizeof(created), "null");
+        }
+
+        json += "{\"id\":\"";
+        json += id_str;
+        json += "\",\"name\":\"";
+        json += entries[i].name;
+        json += "\",\"protocol\":\"";
+        json += proto_name;
+        json += "\",\"keyId\":\"";
+        json += id_hex;
+        json += "\",\"createdAt\":\"2025-08-01T00:00:00Z\"";
+        json += "}";
+    }
+    json += "]";
+    send_json(request, 200, json.c_str());
+}
+
+static void handle_keys_recent(AsyncWebServerRequest* request) {
+    if (!key_storage_available()) {
+        send_json(request, 200, "[]");
+        return;
+    }
+
+    key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
+    int count = key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
+
+    for (int i = 0; i < count - 1; i++) {
+        for (int j = 0; j < count - i - 1; j++) {
+            if (entries[j].timestamp < entries[j + 1].timestamp) {
+                key_storage_entry_t tmp = entries[j];
+                entries[j] = entries[j + 1];
+                entries[j + 1] = tmp;
+            }
+        }
+    }
+
+    int limit = count < 3 ? count : 3;
+    String json = "[";
+    for (int i = 0; i < limit; i++) {
+        if (i > 0) json += ",";
+
+        char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
+        char* p = id_hex;
+        for (uint8_t j = 0; j < entries[i].id_length; j++) {
+            p += sprintf(p, "%02X", entries[i].id[j]);
+        }
+
+        const char* proto_name = protocol_to_string(entries[i].protocol);
+
+        char id_str[32];
+        snprintf(id_str, sizeof(id_str), "idx_%u", entries[i].index);
+
+        json += "{\"id\":\"";
+        json += id_str;
+        json += "\",\"name\":\"";
+        json += entries[i].name;
+        json += "\",\"protocol\":\"";
+        json += proto_name;
+        json += "\",\"keyId\":\"";
+        json += id_hex;
+        json += "\"}";
+    }
+    json += "]";
+    send_json(request, 200, json.c_str());
+}
+
+static void handle_keys_post(AsyncWebServerRequest* request) {
+    if (!request->hasParam("body", true)) {
+        send_json(request, 400, "{\"error\":\"Некорректные данные\"}");
+        return;
+    }
+
+    String body = request->getParam("body", true)->value();
+
+    int name_start = body.indexOf("\"name\"");
+    int protocol_start = body.indexOf("\"protocol\"");
+    int keyid_start = body.indexOf("\"keyId\"");
+
+    if (name_start < 0 || protocol_start < 0 || keyid_start < 0) {
+        send_json(request, 400, "{\"error\":\"Некорректные данные\"}");
+        return;
+    }
+
+    auto extract_string = [](const String& src, int pos) -> String {
+        int colon = src.indexOf(':', pos);
+        if (colon < 0) return "";
+        int q1 = src.indexOf('"', colon + 1);
+        if (q1 < 0) return "";
+        int q2 = src.indexOf('"', q1 + 1);
+        if (q2 < 0) return "";
+        return src.substring(q1 + 1, q2);
+    };
+
+    String name = extract_string(body, name_start);
+    String protocol_str = extract_string(body, protocol_start);
+    String key_id = extract_string(body, keyid_start);
+
+    if (name.length() == 0 || key_id.length() == 0) {
+        send_json(request, 400, "{\"error\":\"Некорректные данные\"}");
+        return;
+    }
+
+    key_protocol_t protocol = PROTOCOL_DS1990A;
+    if (protocol_str == "Cyfral") protocol = PROTOCOL_CYFRAL;
+    else if (protocol_str == "Metakom") protocol = PROTOCOL_METAKOM;
+
+    uint8_t id_bytes[IBUTTON_ID_MAX_BYTES] = {0};
+    uint8_t id_len = 0;
+    size_t hex_len = key_id.length();
+    for (size_t i = 0; i < hex_len && i < IBUTTON_ID_MAX_BYTES * 2; i += 2) {
+        char hi_c = key_id[i];
+        char lo_c = (i + 1 < hex_len) ? key_id[i + 1] : '0';
+        auto hex_val = [](char c) -> uint8_t {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+            return 0;
+        };
+        id_bytes[id_len++] = (hex_val(hi_c) << 4) | hex_val(lo_c);
+    }
+
+    bool ok = key_storage_save(name.c_str(), protocol, id_bytes, id_len);
+
+    if (!ok) {
+        send_json(request, 503, "{\"error\":\"SD-карта недоступна\"}");
+        return;
+    }
+
+    char id_str[32];
+    snprintf(id_str, sizeof(id_str), "idx_%u", key_storage_next_index() - 1);
+
+    char json[512];
+    snprintf(json, sizeof(json),
+        "{\"id\":\"%s\",\"name\":\"%s\",\"protocol\":\"%s\",\"keyId\":\"%s\"}",
+        id_str, name.c_str(), protocol_str.c_str(), key_id.c_str());
+    send_json(request, 201, json);
+}
+
+static void handle_keys_get_one(AsyncWebServerRequest* request) {
+    String id_str = request->pathArg(0);
+    int idx = id_str.substring(4).toInt();
+
+    key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
+    int count = key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
+
+    for (int i = 0; i < count; i++) {
+        if ((int)entries[i].index == idx) {
+            char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
+            char* p = id_hex;
+            for (uint8_t j = 0; j < entries[i].id_length; j++) {
+                p += sprintf(p, "%02X", entries[i].id[j]);
+            }
+
+            char json[512];
+            snprintf(json, sizeof(json),
+                "{\"id\":\"idx_%u\",\"name\":\"%s\",\"protocol\":\"%s\",\"keyId\":\"%s\"}",
+                entries[i].index, entries[i].name,
+                protocol_to_string(entries[i].protocol), id_hex);
+            send_json(request, 200, json);
+            return;
+        }
+    }
+
+    send_json(request, 404, "{\"error\":\"Ключ не найден\"}");
+}
+
+static void handle_keys_delete(AsyncWebServerRequest* request) {
+    if (!key_storage_available()) {
+        send_json(request, 503, "{\"error\":\"SD-карта недоступна\"}");
+        return;
+    }
+
+    String id_str = request->pathArg(0);
+    int idx = id_str.substring(4).toInt();
+
+    bool ok = key_storage_delete((uint32_t)idx);
+    if (ok) {
+        send_json(request, 200, "{\"success\":true}");
+    } else {
+        send_json(request, 500, "{\"error\":\"Ошибка удаления\"}");
+    }
+}
+
+static void handle_emulate_post(AsyncWebServerRequest* request) {
+    if (!request->hasParam("body", true)) {
+        send_json(request, 400, "{\"error\":\"Некорректные данные\"}");
+        return;
+    }
+
+    String body = request->getParam("body", true)->value();
+    int keyid_start = body.indexOf("\"keyId\"");
+    int protocol_start = body.indexOf("\"protocol\"");
+
+    if (keyid_start < 0 || protocol_start < 0) {
+        send_json(request, 400, "{\"error\":\"Некорректные данные\"}");
+        return;
+    }
+
+    auto extract_string = [](const String& src, int pos) -> String {
+        int colon = src.indexOf(':', pos);
+        if (colon < 0) return "";
+        int q1 = src.indexOf('"', colon + 1);
+        if (q1 < 0) return "";
+        int q2 = src.indexOf('"', q1 + 1);
+        if (q2 < 0) return "";
+        return src.substring(q1 + 1, q2);
+    };
+
+    String key_id = extract_string(body, keyid_start);
+    String protocol_str = extract_string(body, protocol_start);
+
+    uint8_t id_bytes[IBUTTON_ID_MAX_BYTES] = {0};
+    uint8_t id_len = 0;
+    for (size_t i = 0; i < key_id.length() && i < IBUTTON_ID_MAX_BYTES * 2; i += 2) {
+        char hi_c = key_id[i];
+        char lo_c = (i + 1 < key_id.length()) ? key_id[i + 1] : '0';
+        auto hex_val = [](char c) -> uint8_t {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+            return 0;
+        };
+        id_bytes[id_len++] = (hex_val(hi_c) << 4) | hex_val(lo_c);
+    }
+
+    key_protocol_t protocol = PROTOCOL_DS1990A;
+    if (protocol_str == "Cyfral") protocol = PROTOCOL_CYFRAL;
+    else if (protocol_str == "Metakom") protocol = PROTOCOL_METAKOM;
+
+    emu_key_t emu_key;
+    emu_key.protocol = protocol;
+    emu_key.id_length = id_len;
+    memcpy(emu_key.id, id_bytes, id_len);
+    emu_set_key(&emu_key);
+
+    send_json(request, 200, "{\"success\":true,\"status\":\"emulating\"}");
+}
+
+static void handle_emulate_delete(AsyncWebServerRequest* request) {
+    emu_clear_key();
+    send_json(request, 200, "{\"success\":true,\"status\":\"stopped\"}");
+}
+
+static void handle_emulate_get(AsyncWebServerRequest* request) {
+    bool active = emu_has_key();
+    char json[256];
+    if (active) {
+        const emu_key_t* key = emu_get_key();
+        const char* proto_name = protocol_to_string(key->protocol);
+        snprintf(json, sizeof(json),
+            "{\"active\":true,\"protocol\":\"%s\",\"id_length\":%u}",
+            proto_name, key->id_length);
+    } else {
+        snprintf(json, sizeof(json), "{\"active\":false}");
+    }
+    send_json(request, 200, json);
+}
+
+static void handle_write_post(AsyncWebServerRequest* request) {
+    if (!request->hasParam("body", true)) {
+        send_json(request, 400, "{\"error\":\"Некорректные данные\"}");
+        return;
+    }
+
+    String body = request->getParam("body", true)->value();
+    int keyid_start = body.indexOf("\"keyId\"");
+    int protocol_start = body.indexOf("\"protocol\"");
+    int blank_start = body.indexOf("\"blankType\"");
+
+    if (keyid_start < 0 || protocol_start < 0) {
+        send_json(request, 400, "{\"error\":\"Некорректные данные\"}");
+        return;
+    }
+
+    auto extract_string = [](const String& src, int pos) -> String {
+        int colon = src.indexOf(':', pos);
+        if (colon < 0) return "";
+        int q1 = src.indexOf('"', colon + 1);
+        if (q1 < 0) return "";
+        int q2 = src.indexOf('"', q1 + 1);
+        if (q2 < 0) return "";
+        return src.substring(q1 + 1, q2);
+    };
+
+    String key_id = extract_string(body, keyid_start);
+    String protocol_str = extract_string(body, protocol_start);
+    String blank_str = (blank_start >= 0) ? extract_string(body, blank_start) : "";
+
+    key_protocol_t protocol = PROTOCOL_DS1990A;
+    if (protocol_str == "Cyfral") protocol = PROTOCOL_CYFRAL;
+    else if (protocol_str == "Metakom") protocol = PROTOCOL_METAKOM;
+
+    blank_type_t blank = BLANK_RW1990;
+    if (blank_str.length() > 0) {
+        blank = blank_type_from_string(blank_str.c_str());
+    } else {
+        blank = blank_type_for_protocol(protocol);
+    }
+
+    uint8_t id_bytes[IBUTTON_ID_MAX_BYTES] = {0};
+    uint8_t id_len = 0;
+    for (size_t i = 0; i < key_id.length() && i < IBUTTON_ID_MAX_BYTES * 2; i += 2) {
+        char hi_c = key_id[i];
+        char lo_c = (i + 1 < key_id.length()) ? key_id[i + 1] : '0';
+        auto hex_val = [](char c) -> uint8_t {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+            return 0;
+        };
+        id_bytes[id_len++] = (hex_val(hi_c) << 4) | hex_val(lo_c);
+    }
+
+    writer_reset();
+    bool started = writer_start_with_blank(id_bytes, id_len, protocol, blank);
+    if (!started) {
+        send_json(request, 503, "{\"error\":\"Устройство занято\"}");
+        return;
+    }
+
+    unsigned long timeout = millis() + 5000;
+    while (writer_is_busy() && millis() < timeout) {
+        writer_update();
+        delay(10);
+    }
+
+    const write_result_t* wr = writer_get_result();
+    if (wr->state == WRITE_SUCCESS) {
+        char json[512];
+        const char* blank_name = blank_type_to_string(blank);
+        snprintf(json, sizeof(json),
+            "{\"success\":true,\"writtenKeyId\":\"%s\",\"protocol\":\"%s\",\"blankType\":\"%s\"}",
+            key_id.c_str(), protocol_str.c_str(), blank_name);
+        send_json(request, 200, json);
+    } else {
+        char json[256];
+        snprintf(json, sizeof(json),
+            "{\"success\":false,\"error\":\"%s\"}",
+            strlen(wr->error_msg) > 0 ? wr->error_msg : "Ошибка записи");
+        send_json(request, 500, json);
+    }
+}
+
+static void handle_blank_types(AsyncWebServerRequest* request) {
+    String json = "[";
+    for (int i = 0; i < BLANK_COUNT; i++) {
+        if (i > 0) json += ",";
+        const blank_info_t* info = blank_type_get_info((blank_type_t)i);
+        if (info == NULL) continue;
+        json += "{\"id\":\"";
+        json += info->name;
+        json += "\",\"name\":\"";
+        json += info->name;
+        json += "\",\"protocol\":\"";
+        switch (info->protocol) {
+            case PROTOCOL_CYFRAL:  json += "Cyfral"; break;
+            case PROTOCOL_METAKOM: json += "Metakom"; break;
+            default:               json += "DS1990A"; break;
+        }
+        json += "\"}";
+    }
+    json += "]";
+    send_json(request, 200, json.c_str());
+}
+
+void web_server_init() {
+    WiFi.mode(WIFI_AP_STA);
+    WiFi.softAP(AP_SSID, AP_PASS);
+    IPAddress ap_ip = WiFi.softAPIP();
+    snprintf(wifi_ip, sizeof(wifi_ip), "%d.%d.%d.%d", ap_ip[0], ap_ip[1], ap_ip[2], ap_ip[3]);
+    Serial.printf("AP started: SSID=%s, IP=%s\n", AP_SSID, wifi_ip);
+
+    WiFi.begin();
+    Serial.println("Scanning for WiFi networks...");
+
+    server.on("/api/health", HTTP_GET, handle_health);
+    server.on("/api/health", HTTP_OPTIONS, send_cors);
+
+    server.on("/api/read", HTTP_GET, handle_read);
+    server.on("/api/read", HTTP_OPTIONS, send_cors);
+
+    server.on("/api/keys", HTTP_GET, handle_keys_get);
+    server.on("/api/keys", HTTP_POST, [](AsyncWebServerRequest* request) {
+        handle_keys_post(request);
+    });
+    server.on("/api/keys", HTTP_OPTIONS, send_cors);
+
+    server.on("/api/keys/", HTTP_GET, [](AsyncWebServerRequest* request) {
+        handle_keys_get(request);
+    });
+    server.on("/api/keys/", HTTP_OPTIONS, send_cors);
+
+    server.on("/api/keys/recent", HTTP_GET, handle_keys_recent);
+    server.on("/api/keys/recent", HTTP_OPTIONS, send_cors);
+
+    server.on("^\\/api\\/keys\\/([0-9a-zA-Z_]+)$", HTTP_GET, [](AsyncWebServerRequest* request) {
+        handle_keys_get_one(request);
+    });
+    server.on("^\\/api\\/keys\\/([0-9a-zA-Z_]+)$", HTTP_DELETE, [](AsyncWebServerRequest* request) {
+        handle_keys_delete(request);
+    });
+    server.on("^\\/api\\/keys\\/([0-9a-zA-Z_]+)$", HTTP_OPTIONS, send_cors);
+
+    server.on("/api/emulate", HTTP_POST, [](AsyncWebServerRequest* request) {
+        handle_emulate_post(request);
+    });
+    server.on("/api/emulate", HTTP_DELETE, handle_emulate_delete);
+    server.on("/api/emulate", HTTP_GET, handle_emulate_get);
+    server.on("/api/emulate", HTTP_OPTIONS, send_cors);
+
+    server.on("/api/write", HTTP_POST, [](AsyncWebServerRequest* request) {
+        handle_write_post(request);
+    });
+    server.on("/api/write", HTTP_OPTIONS, send_cors);
+
+    server.on("/api/write/types", HTTP_GET, handle_blank_types);
+    server.on("/api/write/types", HTTP_OPTIONS, send_cors);
+
+    server.on("/api/battery", HTTP_GET, handle_battery);
+    server.on("/api/battery", HTTP_OPTIONS, send_cors);
+
+    server.on("/", HTTP_GET, [](AsyncWebServerRequest* request) {
+        AsyncWebServerResponse* response = request->beginResponse_P(200, "text/html", INDEX_HTML);
+        response->addHeader("Access-Control-Allow-Origin", "*");
+        request->send(response);
+    });
+
+    server.onNotFound([](AsyncWebServerRequest* request) {
+        String path = request->url();
+        if (path.startsWith("/api/")) {
+            AsyncWebServerResponse* response = request->beginResponse(404, "application/json", "{\"error\":\"Not found\"}");
+            response->addHeader("Access-Control-Allow-Origin", "*");
+            request->send(response);
+        } else {
+            AsyncWebServerResponse* response = request->beginResponse_P(200, "text/html", INDEX_HTML);
+            response->addHeader("Access-Control-Allow-Origin", "*");
+            request->send(response);
+        }
+    });
+
+    server.begin();
+    Serial.printf("Web server started on http://%s\n", wifi_ip);
+}
+
+void web_server_loop() {
+    if (!wifi_connected && WiFi.isConnected()) {
+        wifi_connected = true;
+        IPAddress ip = WiFi.localIP();
+        snprintf(wifi_ip, sizeof(wifi_ip), "%d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
+        Serial.printf("WiFi connected: IP=%s\n", wifi_ip);
+    }
+}

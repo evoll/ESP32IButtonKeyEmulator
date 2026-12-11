@@ -1,0 +1,307 @@
+#include <Arduino.h>
+#include <SPI.h>
+#include <Wire.h>
+#include <TFT_eSPI.h>
+#include <lvgl.h>
+#include <esp_heap_caps.h>
+
+#include "FT6336U.h"
+#include "ui_screens.h"
+#include "ibutton_emulator.h"
+#include "ibutton_writer.h"
+#include "key_storage.h"
+#include "web_server.h"
+#include "joystick.h"
+
+// Display dimensions
+static const uint16_t TFT_W = 320;
+static const uint16_t TFT_H = 240;
+
+// Touch pin definitions for FNK0104B (external touch panel wiring)
+static const int TOUCH_SDA = 3;
+static const int TOUCH_SCL = 4;
+static const int TOUCH_RST = 2;
+static const int TOUCH_INT = 5;
+
+// LVGL display buffer — use PSRAM if available
+static lv_disp_draw_buf_t disp_buf;
+static lv_color_t* buf;
+
+// LVGL display driver
+static lv_disp_drv_t disp_drv;
+
+// LVGL input device driver
+static lv_indev_drv_t indev_drv;
+
+// Objects
+static TFT_eSPI tft = TFT_eSPI();
+// Freenove FT6336U capacitive touch controller (I2C).
+static FT6336U touch(TOUCH_SDA, TOUCH_SCL, TOUCH_RST, TOUCH_INT);
+// Touch availability flag. The FT6336U driver's readByte() has no timeout and
+// would block forever if the controller is absent, so touch is probed once and
+// disabled if the chip does not acknowledge.
+static bool touch_available = false;
+
+// LVGL display flush callback
+static void disp_flush(lv_disp_drv_t* drv, const lv_area_t* area, lv_color_t* color_p) {
+    uint32_t w = area->x2 - area->x1 + 1;
+    uint32_t h = area->y2 - area->y1 + 1;
+
+    tft.startWrite();
+    tft.setAddrWindow(area->x1, area->y1, w, h);
+    tft.pushColors((uint16_t*)&color_p->full, w * h, true);
+    tft.endWrite();
+
+    lv_disp_flush_ready(drv);
+}
+
+// LVGL touch read callback.
+// The FT6336U reports coordinates in the panel's native portrait frame
+// (240x320). The display is driven in landscape (setRotation(1), 320x240),
+// so the touch coordinates are rotated to match the UI.
+static void touch_read(lv_indev_drv_t* drv, lv_indev_data_t* data) {
+    (void)drv;
+    static uint16_t last_x = 0;
+    static uint16_t last_y = 0;
+
+    if (!touch_available) {
+        data->point.x = last_x;
+        data->point.y = last_y;
+        data->state = LV_INDEV_STATE_REL;
+        return;
+    }
+
+    // FT6336U scan() returns the current touch points; tp[0] is the primary.
+    FT6336U_TouchPointType tp = touch.scan();
+    if (tp.touch_count > 0) {
+        uint16_t tx = tp.tp[0].x;  // 0..239 (portrait width)
+        uint16_t ty = tp.tp[0].y;  // 0..319 (portrait height)
+
+        // Portrait -> landscape (rotation 1). If the touch is mirrored on the
+        // real hardware, swap the two lines or use the mirrored expressions
+        // noted below.
+        last_x = ty;                 // 0..319
+        last_y = (TFT_H - 1) - tx;   // 0..239
+        // mirrored alternative: last_x = (TFT_W - 1) - ty; last_y = tx;
+
+        data->point.x = last_x;
+        data->point.y = last_y;
+        data->state = LV_INDEV_STATE_PR;
+    } else {
+        data->point.x = last_x;
+        data->point.y = last_y;
+        data->state = LV_INDEV_STATE_REL;
+    }
+}
+
+// LVGL tick timer
+static void lv_tick_task(void* arg) {
+    (void)arg;
+    lv_tick_inc(1);
+}
+
+// Battery ADC pin on FNK0104B — GPIO14 (ADC2_CH6)
+#define BATTERY_PIN 14
+
+// Wakeup grace period: after waking from deep sleep the RST button is still
+// held, so ignore it briefly to avoid a spurious "cancel" press.
+static const unsigned long RST_WAKE_IGNORE_MS = 1000;
+
+// Shared battery percentage reader
+int read_battery_percentage() {
+    const int num_samples = 8;
+    uint32_t sum = 0;
+    for (int i = 0; i < num_samples; i++) {
+        sum += analogRead(BATTERY_PIN);
+        delay(1);
+    }
+    int adc_value = sum / num_samples;
+
+    // Map ADC (12-bit, ~3.3V ref) to LiPo percentage
+    // Voltage divider ~1/2 on FNK0104B: 4.2V → ADC~2600, 3.3V → ADC~2000
+    int percentage = map(adc_value, 2000, 2600, 0, 100);
+    percentage = constrain(percentage, 0, 100);
+
+    if (adc_value < 100) {
+        percentage = 0;
+    }
+    return percentage;
+}
+
+void setup() {
+    Serial.begin(115200);
+    delay(100);
+    Serial.println("iButton Key Emulator — firmware v0.1");
+    Serial.println("Board: Freenove ESP32-S3 FNK0104B");
+
+    // Initialize TFT display.
+    // FNK0104B native panel is 240x320 portrait; rotation 1 gives the
+    // 320x240 landscape UI that ui_screens.cpp is laid out for.
+    tft.begin();
+    tft.setRotation(1);
+    tft.fillScreen(TFT_BLACK);
+    tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    tft.setTextSize(1);
+    tft.drawString("Initializing...", 10, 10, 2);
+
+    // Backlight on
+    pinMode(TFT_BL, OUTPUT);
+    digitalWrite(TFT_BL, TFT_BACKLIGHT_ON);
+
+    // Initialize touch (Freenove FT6336U capacitive controller).
+    // Probe the I2C address first: the driver's readByte() blocks forever if
+    // the controller does not answer, which would hang LVGL. Wire.begin() uses
+    // the pins passed to the FT6336U constructor, so it is safe to probe after
+    // calling begin() on the controller object's bus.
+    Serial.println("Initializing FT6336U touch...");
+    touch.begin();
+    Wire.beginTransmission(0x38);
+    touch_available = (Wire.endTransmission() == 0);
+    if (touch_available) {
+        Serial.println("Touch initialized");
+    } else {
+        Serial.println("FT6336U not detected — touch disabled, use the 5D Rocker");
+    }
+
+    // Initialize LVGL
+    lv_init();
+
+    // Allocate display buffer — prefer PSRAM when available, otherwise fall
+    // back to internal RAM so the device boots even without working PSRAM.
+    size_t buf_size = TFT_W * 40;  // 40 lines of 320px = 12800 pixels
+    size_t buf_bytes = buf_size * sizeof(lv_color_t);
+
+    buf = nullptr;
+    if (psramFound()) {
+        buf = (lv_color_t*)ps_malloc(buf_bytes);
+        if (buf != nullptr) {
+            Serial.printf("LVGL buffer: %u bytes in PSRAM\n", (unsigned)buf_bytes);
+        } else {
+            Serial.println("PSRAM found but allocation failed — falling back to internal RAM");
+        }
+    }
+
+    if (buf == nullptr) {
+        buf = (lv_color_t*)heap_caps_malloc(buf_bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+        if (buf == nullptr) {
+            buf = (lv_color_t*)malloc(buf_bytes);
+        }
+        if (buf != nullptr) {
+            Serial.printf("LVGL buffer: %u bytes in internal RAM\n", (unsigned)buf_bytes);
+        }
+    }
+
+    if (buf == nullptr) {
+        while (true) {
+            Serial.println("FATAL: could not allocate LVGL display buffer — halting");
+            delay(1000);
+        }
+    }
+
+    lv_disp_draw_buf_init(&disp_buf, buf, nullptr, buf_size);
+
+    // Display driver
+    lv_disp_drv_init(&disp_drv);
+    disp_drv.hor_res = TFT_W;
+    disp_drv.ver_res = TFT_H;
+    disp_drv.flush_cb = disp_flush;
+    disp_drv.draw_buf = &disp_buf;
+    lv_disp_drv_register(&disp_drv);
+
+    // Touch input driver
+    lv_indev_drv_init(&indev_drv);
+    indev_drv.type = LV_INDEV_TYPE_POINTER;
+    indev_drv.read_cb = touch_read;
+    lv_indev_drv_register(&indev_drv);
+
+    // LVGL tick timer (1ms)
+    const esp_timer_create_args_t lv_tick_timer_args = {
+        .callback = &lv_tick_task,
+        .name = "lv_tick"
+    };
+    esp_timer_handle_t lv_tick_timer = nullptr;
+    esp_timer_create(&lv_tick_timer_args, &lv_tick_timer);
+    esp_timer_start_periodic(lv_tick_timer, 1000);
+
+    // Initialize UI
+    ui_init();
+
+    // Initialize key emulator on EMU_PIN
+    emu_init(EMU_PIN);
+    Serial.printf("Emulation output on GPIO %d\n", EMU_PIN);
+
+    // Initialize iButton writer
+    writer_init();
+    Serial.println("iButton writer initialized");
+
+    // Initialize SD card key storage
+    if (key_storage_init()) {
+        Serial.printf("SD card initialized, keys file: " KEY_STORAGE_FILE "\n");
+        int key_count = key_storage_count();
+        Serial.printf("Keys in library: %d\n", key_count);
+    } else {
+        Serial.println("SD card not available — library will be empty");
+    }
+
+    // Initialize 5D Rocker joystick + SET/RST buttons
+    joystick_init();
+    Serial.println("5D Rocker joystick + SET/RST initialized");
+
+    // If we woke from deep sleep via the RST button, ignore its release briefly
+    if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0) {
+        joystick_rst_ignore_until(millis() + RST_WAKE_IGNORE_MS);
+        Serial.println("Woke from deep sleep via RST button");
+    }
+
+    // Configure EXT0 wake from deep sleep — wake when RST pulls GPIO LOW
+    esp_sleep_enable_ext0_wakeup((gpio_num_t)RST_BTN_PIN, LOW);
+    Serial.printf("Deep sleep wake-up configured on RST button (GPIO %d)\n", RST_BTN_PIN);
+
+    // Initialize web server (WiFi AP + HTTP API)
+    web_server_init();
+
+    Serial.println("Setup complete — showing main menu");
+    Serial.printf("DS9092 iButton reader on GPIO %d\n", DS9092_PIN);
+}
+
+void loop() {
+    // Poll joystick + SET/RST inputs and dispatch events
+    joystick_loop();
+
+    joystick_event_t ev;
+    while ((ev = joystick_poll()) != JOY_NONE) {
+        switch (ev) {
+            case JOY_UP:    ui_joystick_move(0); break;
+            case JOY_DOWN:  ui_joystick_move(1); break;
+            case JOY_LEFT:  ui_joystick_move(2); break;
+            case JOY_RIGHT: ui_joystick_move(3); break;
+            case JOY_CENTER: ui_joystick_activate(); break;
+            case JOY_SET:
+                Serial.println("SET pressed — switching to Read");
+                ui_show_screen(SCREEN_READ);
+                break;
+            case JOY_RST_SHORT:
+                Serial.println("RST short press — cancel / main menu");
+                ui_joystick_reset();
+                break;
+            case JOY_RST_LONG:
+                Serial.println("RST held 5s — entering deep sleep");
+                delay(100);
+                esp_deep_sleep_start();
+                break;
+            default: break;
+        }
+    }
+
+    // Handle LVGL tasks
+    lv_task_handler();
+
+    // Run emulation task when emulation is active
+    emu_task();
+
+    // Handle web server tasks (WiFi status checks)
+    web_server_loop();
+
+    // Small delay to prevent watchdog issues
+    delay(5);
+}

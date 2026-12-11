@@ -1,13 +1,32 @@
 # ESP32 iButton Key Emulator
 
-ESP32-S3 based iButton key reader, emulator and writer with an integrated web interface.
+Проект аппаратного эмулятора ключей iButton на базе Freenove ESP32-S3 Display FNK0104B.
 
-## Project structure
+## Состав проекта
 
-- `firmware/` — ESP32 firmware (PlatformIO)
-- `app/` — Next.js web application
-- `components/` — shared UI components
-- `lib/` — application libraries
-- `docs/` — project documentation
+- `firmware/` — прошивка ESP32-S3 на Arduino/PlatformIO, включая интерфейс LVGL, чтение, эмуляцию, запись, хранилище microSD и встроенный HTTP API.
+- `app/`, `components/`, `lib/` — веб-приложение Next.js и общие модули.
+- `docs/` — backlog, описание функций и материалы проекта.
+- `.opencode/` — инструкции и навыки, используемые при разработке.
 
-See `AGENTS.md` for repository-specific development instructions.
+## Документация и сборка прошивки
+
+Схема подключения, список компонентов, API устройства и инструкция по сборке находятся в [`firmware/README.md`](firmware/README.md).
+
+Для сборки прошивки установите PlatformIO, затем выполните:
+
+```bash
+cd firmware
+pio run
+```
+
+## Веб-приложение
+
+В корне репозитория находится Next.js-приложение. Основные команды перечислены в `package.json`.
+
+## Материалы разработки
+
+- [Backlog](docs/backlog.yaml)
+- [Описание функций](docs/features.md)
+
+> Аппаратные функции требуют проверки на целевой плате и совместимом оборудовании. Наличие реализации в исходном коде само по себе не подтверждает прохождение аппаратных испытаний.
