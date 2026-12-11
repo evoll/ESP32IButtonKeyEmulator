@@ -28,5 +28,6 @@ const char* protocol_to_string(key_protocol_t protocol);
 key_read_result_t read_ibutton();
 key_read_result_t ibutton_get_last_result();
 void ibutton_update();
+void ibutton_clear_last_result();
 
 #endif
