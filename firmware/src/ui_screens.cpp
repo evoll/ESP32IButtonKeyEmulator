@@ -283,6 +283,67 @@ static bool settings_search = true;
 static bool settings_keyboard = true;
 static bool settings_language_en = false;
 
+static const char* ui_translate(const char* ru) {
+    if (!settings_language_en || ru == nullptr) return ru;
+    if (strcmp(ru, "Главная") == 0) return "Home";
+    if (strcmp(ru, "Чтение") == 0) return "Read";
+    if (strcmp(ru, "Режим чтения") == 0) return "Read mode";
+    if (strcmp(ru, "Ожидание ключа...") == 0) return "Waiting for key...";
+    if (strcmp(ru, "Поднесите ключ к считывателю DS9092") == 0) return "Place a key on the DS9092 reader";
+    if (strcmp(ru, "Сохранить") == 0) return "Save";
+    if (strcmp(ru, "На запись") == 0) return "Write";
+    if (strcmp(ru, "Режим эмуляции") == 0) return "Emulation mode";
+    if (strcmp(ru, "Выберите ключ для эмуляции") == 0) return "Select a key to emulate";
+    if (strcmp(ru, "Библиотека ключей") == 0) return "Key library";
+    if (strcmp(ru, "Поиск по названию...") == 0) return "Search by name...";
+    if (strcmp(ru, "Выбрать из библиотеки") == 0) return "Choose from library";
+    if (strcmp(ru, "Запись iButton-ключа") == 0) return "Write iButton key";
+    if (strcmp(ru, "Введите ID ключа для записи") == 0) return "Enter key ID to write";
+    if (strcmp(ru, "Тип болванки") == 0) return "Blank type";
+    if (strcmp(ru, "Записать") == 0) return "Write";
+    if (strcmp(ru, "Запись") == 0) return "Write";
+    if (strcmp(ru, "Настройки") == 0) return "Settings";
+    if (strcmp(ru, "Язык интерфейса") == 0) return "Interface language";
+    if (strcmp(ru, "Индикатор батареи") == 0) return "Battery indicator";
+    if (strcmp(ru, "Строка поиска") == 0) return "Search field";
+    if (strcmp(ru, "Экранная клавиатура") == 0) return "On-screen keyboard";
+    if (strcmp(ru, "Показывать уровень заряда на всех экранах") == 0) return "Show battery level on all screens";
+    if (strcmp(ru, "Показывать поиск в библиотеке и модальных окнах") == 0) return "Show search in library and dialogs";
+    if (strcmp(ru, "Показывать клавиатуру для ввода текста") == 0) return "Show the on-screen text keyboard";
+    if (strcmp(ru, "Выберите язык интерфейса") == 0) return "Select interface language";
+    if (strcmp(ru, "Сначала считайте ключ") == 0) return "Read a key first";
+    if (strcmp(ru, "Ключ готов к записи") == 0) return "Key ready to write";
+    if (strcmp(ru, "Ключ из библиотеки") == 0) return "Key from library";
+    if (strcmp(ru, "Вставьте чистую таблетку в DS9092") == 0) return "Insert a blank key into DS9092";
+    if (strcmp(ru, "Или выберите ключ из библиотеки") == 0) return "Or choose a key from the library";
+    if (strcmp(ru, "Библиотека пуста") == 0) return "Library is empty";
+    if (strcmp(ru, "Загрузка...") == 0) return "Loading...";
+    if (strcmp(ru, "Ошибка") == 0) return "Error";
+    if (strcmp(ru, "Повторить") == 0) return "Retry";
+    if (strcmp(ru, "Удалить") == 0) return "Delete";
+    if (strcmp(ru, "Отмена") == 0) return "Cancel";
+    if (strcmp(ru, "Закрыть") == 0) return "Close";
+    if (strcmp(ru, "Подтвердить") == 0) return "Confirm";
+    if (strcmp(ru, "Выберите ключ") == 0) return "Select a key";
+    if (strcmp(ru, "Нет сохранённых ключей") == 0) return "No saved keys";
+    if (strcmp(ru, "Сохранить ключ") == 0) return "Save key";
+    if (strcmp(ru, "Введите название ключа") == 0) return "Enter key name";
+    if (strcmp(ru, "Название ключа") == 0) return "Key name";
+    if (strcmp(ru, "Протокол") == 0) return "Protocol";
+    if (strcmp(ru, "ID ключа") == 0) return "Key ID";
+    if (strcmp(ru, "Ключ успешно сохранён") == 0) return "Key saved successfully";
+    if (strcmp(ru, "Ошибка сохранения ключа") == 0) return "Failed to save key";
+    if (strcmp(ru, "Эмуляция активна") == 0) return "Emulation active";
+    if (strcmp(ru, "Остановить эмуляцию") == 0) return "Stop emulation";
+    if (strcmp(ru, "Начать эмуляцию") == 0) return "Start emulation";
+    if (strcmp(ru, "Считывание...") == 0) return "Reading...";
+    if (strcmp(ru, "Ключ считан") == 0) return "Key read";
+    if (strcmp(ru, "Неизвестный ключ") == 0) return "Unknown key";
+    if (strcmp(ru, "Подключите ключ") == 0) return "Connect a key";
+    if (strcmp(ru, "Назад") == 0) return "Back";
+    return ru;
+}
+
 static lv_obj_t* settings_screen = nullptr;
 
 static const char* SETTINGS_NAMESPACE = "ibutton_stng";
@@ -2091,67 +2152,6 @@ void ui_create_blank_select_screen() {
 }
 
 // ─── Settings screen ──────────────────────────────────────────────
-
-static const char* ui_translate(const char* ru) {
-    if (!settings_language_en || ru == nullptr) return ru;
-    if (strcmp(ru, "Главная") == 0) return "Home";
-    if (strcmp(ru, "Чтение") == 0) return "Read";
-    if (strcmp(ru, "Режим чтения") == 0) return "Read mode";
-    if (strcmp(ru, "Ожидание ключа...") == 0) return "Waiting for key...";
-    if (strcmp(ru, "Поднесите ключ к считывателю DS9092") == 0) return "Place a key on the DS9092 reader";
-    if (strcmp(ru, "Сохранить") == 0) return "Save";
-    if (strcmp(ru, "На запись") == 0) return "Write";
-    if (strcmp(ru, "Режим эмуляции") == 0) return "Emulation mode";
-    if (strcmp(ru, "Выберите ключ для эмуляции") == 0) return "Select a key to emulate";
-    if (strcmp(ru, "Библиотека ключей") == 0) return "Key library";
-    if (strcmp(ru, "Поиск по названию...") == 0) return "Search by name...";
-    if (strcmp(ru, "Выбрать из библиотеки") == 0) return "Choose from library";
-    if (strcmp(ru, "Запись iButton-ключа") == 0) return "Write iButton key";
-    if (strcmp(ru, "Введите ID ключа для записи") == 0) return "Enter key ID to write";
-    if (strcmp(ru, "Тип болванки") == 0) return "Blank type";
-    if (strcmp(ru, "Записать") == 0) return "Write";
-    if (strcmp(ru, "Запись") == 0) return "Write";
-    if (strcmp(ru, "Настройки") == 0) return "Settings";
-    if (strcmp(ru, "Язык интерфейса") == 0) return "Interface language";
-    if (strcmp(ru, "Индикатор батареи") == 0) return "Battery indicator";
-    if (strcmp(ru, "Строка поиска") == 0) return "Search field";
-    if (strcmp(ru, "Экранная клавиатура") == 0) return "On-screen keyboard";
-    if (strcmp(ru, "Показывать уровень заряда на всех экранах") == 0) return "Show battery level on all screens";
-    if (strcmp(ru, "Показывать поиск в библиотеке и модальных окнах") == 0) return "Show search in library and dialogs";
-    if (strcmp(ru, "Показывать клавиатуру для ввода текста") == 0) return "Show the on-screen text keyboard";
-    if (strcmp(ru, "Выберите язык интерфейса") == 0) return "Select interface language";
-    if (strcmp(ru, "Сначала считайте ключ") == 0) return "Read a key first";
-    if (strcmp(ru, "Ключ готов к записи") == 0) return "Key ready to write";
-    if (strcmp(ru, "Ключ из библиотеки") == 0) return "Key from library";
-    if (strcmp(ru, "Вставьте чистую таблетку в DS9092") == 0) return "Insert a blank key into DS9092";
-    if (strcmp(ru, "Или выберите ключ из библиотеки") == 0) return "Or choose a key from the library";
-    if (strcmp(ru, "Библиотека пуста") == 0) return "Library is empty";
-    if (strcmp(ru, "Загрузка...") == 0) return "Loading...";
-    if (strcmp(ru, "Ошибка") == 0) return "Error";
-    if (strcmp(ru, "Повторить") == 0) return "Retry";
-    if (strcmp(ru, "Удалить") == 0) return "Delete";
-    if (strcmp(ru, "Отмена") == 0) return "Cancel";
-    if (strcmp(ru, "Закрыть") == 0) return "Close";
-    if (strcmp(ru, "Подтвердить") == 0) return "Confirm";
-    if (strcmp(ru, "Выберите ключ") == 0) return "Select a key";
-    if (strcmp(ru, "Нет сохранённых ключей") == 0) return "No saved keys";
-    if (strcmp(ru, "Сохранить ключ") == 0) return "Save key";
-    if (strcmp(ru, "Введите название ключа") == 0) return "Enter key name";
-    if (strcmp(ru, "Название ключа") == 0) return "Key name";
-    if (strcmp(ru, "Протокол") == 0) return "Protocol";
-    if (strcmp(ru, "ID ключа") == 0) return "Key ID";
-    if (strcmp(ru, "Ключ успешно сохранён") == 0) return "Key saved successfully";
-    if (strcmp(ru, "Ошибка сохранения ключа") == 0) return "Failed to save key";
-    if (strcmp(ru, "Эмуляция активна") == 0) return "Emulation active";
-    if (strcmp(ru, "Остановить эмуляцию") == 0) return "Stop emulation";
-    if (strcmp(ru, "Начать эмуляцию") == 0) return "Start emulation";
-    if (strcmp(ru, "Считывание...") == 0) return "Reading...";
-    if (strcmp(ru, "Ключ считан") == 0) return "Key read";
-    if (strcmp(ru, "Неизвестный ключ") == 0) return "Unknown key";
-    if (strcmp(ru, "Подключите ключ") == 0) return "Connect a key";
-    if (strcmp(ru, "Назад") == 0) return "Back";
-    return ru;
-}
 
 static void settings_language_changed(lv_event_t* e) {
     lv_obj_t* dd = (lv_obj_t*)lv_event_get_target(e);
