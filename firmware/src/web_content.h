@@ -487,7 +487,7 @@ async function startEmulationApi(k){try{await API.post('/emulate',{protocol:k.pr
 async function stopEmulation(){const lid=toastLoading('Останавливаем эмуляцию...');try{await API.del('/emulate');state.emulationActive=false;state.emulatedKey=null;toastDone(lid);toastSuccess('Эмуляция остановлена');renderEmulate()}catch(e){toastError(e.message)}}
 
 // ─── Write ──────────────────────────────────────────────────────────
-async async function pasteWriteId(){try{const value=await navigator.clipboard.readText();if(value){const input=document.getElementById('writeKeyInput');input.value=value.trim();onWriteInputChange();}}catch(e){toastError(uiLanguage==='en'?'Clipboard access is unavailable':'Нет доступа к буферу обмена');}}
+async function pasteWriteId(){try{const value=await navigator.clipboard.readText();if(value){const input=document.getElementById('writeKeyInput');input.value=value.trim();onWriteInputChange();}}catch(e){toastError(uiLanguage==='en'?'Clipboard access is unavailable':'Нет доступа к буферу обмена');}}
 async function renderWrite(){const el=document.getElementById('page-write');try{state.blankTypes=await API.get('/write/types')}catch(e){state.blankTypes=[]}let blankOptions='';const selected=state.selectedBlank||'';state.blankTypes.forEach(b=>{blankOptions+=`<option value="${b.id}" ${b.id===selected?'selected':''}>${b.name} (${b.protocol})</option>`});const en=uiLanguage==='en';el.innerHTML=`
 <section class="reference-page write-page"><div class="reference-write-card">
 <div class="reference-card-title">✎ ${en?'Write iButton key':'Запись iButton-ключа'}</div>
