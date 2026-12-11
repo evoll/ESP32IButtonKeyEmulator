@@ -155,6 +155,34 @@ body.hide-keyboard .keyboard-area{display:none!important}
 .keyboard-key.empty{visibility:hidden}
 @media(max-width:480px){.keyboard-key{height:36px;min-width:24px;font-size:13px;max-width:40px}.keyboard-key.special{font-size:11px;max-width:60px}.keyboard-key.space{max-width:120px}}
 @media(max-width:480px){.grid{grid-template-columns:1fr 1fr;gap:8px}.grid-3{grid-template-columns:1fr 1fr 1fr}.container{padding:12px 12px}.card{padding:16px}.hero{padding:24px 12px}.hero h2{font-size:20px}.nav a{padding:6px 10px;font-size:13px}.hamburger{display:block}.nav.closed{display:none}.nav{flex-wrap:wrap}.key-row{flex-wrap:wrap;gap:8px}.key-row-actions{width:100%;justify-content:flex-end;margin-left:0}.info-row{flex-wrap:wrap;gap:4px}.info-row .value{max-width:100%;text-align:left}}
+
+/* Reference layout: calm light canvas, centered content and subtle blue accents. */
+:root{--primary:#3868e8;--primary-light:#e9efff;--success:#2e7d63;--error:#c74654;--warning:#d58a32;--purple:#6476ad;--gray-50:#f8f9fb;--gray-100:#f1f3f7;--gray-200:#e2e5ec;--gray-300:#d3d9e7;--gray-400:#aab3c7;--gray-500:#68789d;--gray-600:#566789;--gray-700:#34415c;--gray-800:#202a3b;--gray-900:#111827;--radius:17px;--shadow:0 1px 2px rgba(30,48,80,.035);--shadow-lg:0 12px 32px rgba(30,48,80,.10)}
+body{background:#f8f9fb;color:#111827}
+.top-bar{background:#fff;color:#161d2a;padding:14px max(18px,calc((100vw - 1120px)/2));box-shadow:none;border-bottom:1px solid #dce2ef}
+.top-bar h1{font-size:19px;color:#161d2a}
+.hamburger{color:#34415c}.battery{color:#657493;background:transparent}.battery.low{color:#c74654;background:transparent}.battery.medium{color:#b87925;background:transparent}.battery.high{color:#657493;background:transparent}
+.nav{background:#fff;top:58px;border-bottom:1px solid #dce2ef;justify-content:center;gap:6px;padding:8px 14px}
+.nav a{padding:9px 16px;color:#596987}.nav a:hover,.nav a.active{background:#edf1ff;color:#3868e8;box-shadow:none}
+.container{max-width:1120px;padding:42px 24px 64px}
+.page{min-height:calc(100vh - 190px)}
+.card{border:1px solid #dce2ed;border-radius:18px;box-shadow:none;padding:26px;margin:0 auto 20px;max-width:760px}
+.card-title{font-size:20px;font-weight:650}
+.hero{padding:48px 20px 34px}.hero h2{font-size:30px;letter-spacing:-.7px}.hero p{color:#647493;font-size:16px;max-width:560px}
+.grid{max-width:760px;gap:16px}.grid-item{border:1px solid #dce2ed;border-radius:16px;box-shadow:none;padding:24px}.grid-item:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(48,76,130,.08)}
+.btn{border-radius:11px;padding:12px 20px}.btn-primary{background:#3868e8}.btn-outline{border-color:#d3dced;background:#fafbfe;color:#182238}
+.input{background:#f8f9fb;border-color:#d5dced;border-radius:12px;padding:12px 15px}.input:focus{border-color:#3868e8;box-shadow:0 0 0 3px #e6edff}
+.empty-state{padding:54px 20px;color:#637395}.empty-state .icon{width:54px;height:54px;background:#e9edfb;color:#586b9b}.empty-state h3{color:#27334b}
+.key-row{border-color:#e1e6f0;border-radius:12px;padding:14px}
+.modal-overlay{background:rgba(26,35,55,.14);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.modal{border:1px solid #d9deea;border-radius:18px;box-shadow:0 18px 55px rgba(24,36,65,.14);padding:20px;max-width:500px}
+.settings-group{gap:14px}.settings-item{background:#fff;border:1px solid #d7dfef;border-radius:16px;padding:18px 20px;min-height:88px}.settings-item:hover{background:#fbfcff}
+.settings-item-label{font-size:16px}.settings-item-desc{font-size:14px;color:#68789d}
+.toggle.active{background:#3868e8}
+.keyboard-area{background:#f8f9fb;border-top:1px solid #d7deec;box-shadow:0 -8px 28px rgba(28,42,70,.06);padding:10px 10px max(env(safe-area-inset-bottom,0px),10px)}
+.keyboard-key{background:#e8edfb;border:1px solid transparent;border-radius:12px;height:42px;max-width:54px}.keyboard-key.special{background:#e8edfb}.keyboard-key.lang{background:#dce6ff;color:#294fae}
+@media(min-width:700px){#page-emulate .card,#page-write .card,#page-library .card{max-width:760px}.page#page-emulate,.page#page-write{padding-top:8px}}
+@media(max-width:600px){.container{padding:22px 14px 52px}.top-bar{padding:12px 14px}.nav{justify-content:flex-start}.hero{padding:28px 8px}.hero h2{font-size:25px}.card{padding:18px}.settings-item{padding:14px;min-height:78px}}
 </style>
 </head>
 <body>
@@ -190,6 +218,7 @@ body.hide-keyboard .keyboard-area{display:none!important}
 
 <script>
 const API={base:'/api',async get(path){const r=await fetch(this.base+path);if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'Ошибка запроса')}return r.json()},async post(path,body){const r=await fetch(this.base+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'Ошибка запроса')}return r.json()},async del(path){const r=await fetch(this.base+path,{method:'DELETE'});if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'Ошибка запроса')}return r.json()}};
+let uiLanguage=localStorage.getItem('ibutton-language')||'ru';
 const state={currentPage:'home',keys:[],recentKeys:[],readResult:null,emulationActive:false,emulatedKey:null,writeState:'idle',writeKeyId:'',writeProtocol:null,blankTypes:[],selectedBlank:'',verifyResult:null};
 
 function toast(msg,type){const c=document.getElementById('toastContainer');const t=document.createElement('div');t.className='toast '+type;let icon='';if(type==='success')icon='&#10003;';else if(type==='error')icon='&#10007;';else icon='&#8635;';t.innerHTML='<span class="toast-icon">'+icon+'</span><span>'+msg+'</span><button class="toast-close" onclick="this.parentElement.remove()">&times;</button>';c.appendChild(t);setTimeout(()=>{if(t.parentElement)t.remove()},type==='loading'?999999:3000);return t}
@@ -198,6 +227,7 @@ function toastError(m){toast(m,'error')}
 function toastLoading(m){return toast(m,'loading')}
 function toastDone(id){if(id){id.querySelector('.toast-icon').innerHTML='&#10003;';id.className='toast success';setTimeout(()=>{if(id.parentElement)id.remove()},2000)}}
 
+function setLanguage(lang){uiLanguage=lang==='en'?'en':'ru';localStorage.setItem('ibutton-language',uiLanguage);renderSettings();toastSuccess(uiLanguage==='ru'?'Язык интерфейса сохранён':'Interface language saved');}
 function toggleNav(){document.getElementById('mainNav').classList.toggle('closed')}
 
 function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('active'));const page=document.getElementById('page-'+name);if(page){page.classList.add('active');document.querySelector(`.nav a[data-page="${name}"]`)?.classList.add('active')}state.currentPage=name;if(name==='home')renderHome();else if(name==='read')renderRead();else if(name==='emulate')renderEmulate();else if(name==='write')renderWrite();else if(name==='library')renderLibrary();else if(name==='settings')renderSettings();document.getElementById('mainNav').classList.add('closed')}
@@ -489,33 +519,14 @@ function loadSettings(){try{const s=localStorage.getItem(SETTINGS_KEY);return s?
 function saveSettings(s){localStorage.setItem(SETTINGS_KEY,JSON.stringify(s))}
 function applySettings(){const s=loadSettings();document.body.classList.toggle('hide-battery',!s.batteryIndicator);document.body.classList.toggle('hide-search',!s.searchBar);document.body.classList.toggle('hide-keyboard',!s.virtualKeyboard)}
 function toggleSetting(key){const s=loadSettings();s[key]=!s[key];saveSettings(s);applySettings();if(state.currentPage==='settings')renderSettings()}
-function renderSettings(){const s=loadSettings();const el=document.getElementById('page-settings');el.innerHTML=`
-<div class="card">
-  <div class="card-title">&#9881; Настройки</div>
-  <div class="settings-group">
-    <label class="settings-item" onclick="toggleSetting('batteryIndicator')">
-      <div class="settings-item-info">
-        <div class="settings-item-label">&#128267; Индикатор батареи</div>
-        <div class="settings-item-desc">Показывать заряд в верхней панели</div>
-      </div>
-      <div class="toggle${s.batteryIndicator?' active':''}"><div class="toggle-knob"></div></div>
-    </label>
-    <label class="settings-item" onclick="toggleSetting('searchBar')">
-      <div class="settings-item-info">
-        <div class="settings-item-label">&#128269; Строка поиска</div>
-        <div class="settings-item-desc">Показывать поиск в модальных окнах</div>
-      </div>
-      <div class="toggle${s.searchBar?' active':''}"><div class="toggle-knob"></div></div>
-    </label>
-    <label class="settings-item" onclick="toggleSetting('virtualKeyboard')">
-      <div class="settings-item-info">
-        <div class="settings-item-label">&#9000; Экранная клавиатура</div>
-        <div class="settings-item-desc">Показывать виртуальную клавиатуру</div>
-      </div>
-      <div class="toggle${s.virtualKeyboard?' active':''}"><div class="toggle-knob"></div></div>
-    </label>
-  </div>
-</div>`}
+function renderSettings(){const s=loadSettings();const el=document.getElementById('page-settings');const en=uiLanguage==='en';el.innerHTML=`
+<div style="max-width:550px;margin:0 auto 22px"><h2 style="font-size:30px;margin-bottom:6px">${en?'Settings':'Настройки'}</h2><p style="color:var(--gray-500);margin-bottom:26px">${en?'Customize the interface':'Управляйте отображением элементов интерфейса'}</p>
+<div class="settings-group">
+<label class="settings-item"><div class="settings-item-info"><div class="settings-item-label">${en?'Language':'Язык интерфейса'}</div><div class="settings-item-desc">${en?'Select the device web interface language':'Выберите язык встроенного веб-интерфейса'}</div></div><select class="input" style="width:auto;min-width:130px" aria-label="Language" onchange="setLanguage(this.value)"><option value="ru" ${!en?'selected':''}>Русский</option><option value="en" ${en?'selected':''}>English</option></select></label>
+<label class="settings-item" onclick="toggleSetting('batteryIndicator')"><div class="settings-item-info"><div class="settings-item-label">▣ ${en?'Battery indicator':'Индикатор батареи'}</div><div class="settings-item-desc">${en?'Show battery level in the top bar':'Показывать заряд в верхней панели'}</div></div><div class="toggle${s.batteryIndicator?' active':''}"><div class="toggle-knob"></div></div></label>
+<label class="settings-item" onclick="toggleSetting('searchBar')"><div class="settings-item-info"><div class="settings-item-label">⌕ ${en?'Search field':'Строка поиска'}</div><div class="settings-item-desc">${en?'Show search in library dialogs':'Показывать поиск в окнах библиотеки'}</div></div><div class="toggle${s.searchBar?' active':''}"><div class="toggle-knob"></div></div></label>
+<label class="settings-item" onclick="toggleSetting('virtualKeyboard')"><div class="settings-item-info"><div class="settings-item-label">⌨ ${en?'Virtual keyboard':'Экранная клавиатура'}</div><div class="settings-item-desc">${en?'Show the on-screen keyboard':'Показывать виртуальную клавиатуру'}</div></div><div class="toggle${s.virtualKeyboard?' active':''}"><div class="toggle-knob"></div></div></label>
+</div></div>`}
 
 // ─── Virtual Keyboard ──────────────────────────────────────────────
 const KB_LAYOUTS={
