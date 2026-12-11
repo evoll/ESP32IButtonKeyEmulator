@@ -30,7 +30,6 @@ yarn-error.log*
 .vercel
 
 # typescript
-*.tsbuildinfo
 next-env.d.ts
 
 # playwright cli
@@ -41,5 +40,9 @@ next-env.d.ts
 .pio/
 .platformio/
 
-# Build metadata
-*.tsbuildinfo
+# Build artifacts
+/dist/
+/_site/
+/firmware/dist/
+__pycache__/
+*.py[cod]
