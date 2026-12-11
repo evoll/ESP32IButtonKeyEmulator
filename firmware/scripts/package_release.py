@@ -14,6 +14,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
+FLASH_MODE = "qio"  # Must match board_build.flash_mode in platformio.ini.
 FIRMWARE_DIR = ROOT / "firmware"
 BUILD_DIR = FIRMWARE_DIR / ".pio" / "build" / "esp32-s3-dev"
 
@@ -85,7 +86,7 @@ def main() -> int:
         "--chip", args.chip,
         "merge_bin",
         "-o", str(merged),
-        "--flash_mode", "dio",
+        "--flash_mode", FLASH_MODE,
         "--flash_freq", "80m",
         "--flash_size", "16MB",
         "0x0", str(bootloader_out),
@@ -124,7 +125,7 @@ def main() -> int:
         "version": args.version,
         "chip": "ESP32-S3",
         "flashSize": "16MB",
-        "flashMode": "dio",
+        "flashMode": FLASH_MODE,
         "flashFrequency": "80m",
         "image": "firmware.bin",
         "imageSize": merged_size,
@@ -141,6 +142,7 @@ def main() -> int:
     (output / "flash-info.txt").write_text(
         f"ESP32 iButton Key Emulator {args.version}\n"
         "Target: Freenove ESP32-S3 Display FNK0104B (ESP32-S3, 16MB Flash)\n"
+        f"Flash mode: {FLASH_MODE.upper()} · frequency: 80 MHz.\n"
         "This is a merged, complete image. Flash at offset 0x0.\n"
         "Recommended method: the project's GitHub Pages installer (ESP Web Tools).\n"
         "Manual command: python -m esptool --chip esp32s3 --port PORT write_flash 0x0 firmware.bin\n"
