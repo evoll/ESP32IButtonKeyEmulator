@@ -1,34 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-import { isDatabaseAvailable } from "@/lib/db";
+import { NextResponse } from "next/server";
 
-const writeKeySchema = z.object({
-  keyId: z.string().min(1).max(50),
-  protocol: z.enum(["DS1990A", "Cyfral", "Metakom"]),
-});
-
-export async function POST(request: NextRequest) {
-  const parsed = writeKeySchema.safeParse(await request.json());
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Некорректные данные", details: parsed.error.flatten() },
-      { status: 400 }
-    );
-  }
-
-  await new Promise((resolve) => setTimeout(resolve, 2000));
-
-  if (!(await isDatabaseAvailable())) {
-    return NextResponse.json({
-      success: true,
-      writtenKeyId: parsed.data.keyId,
-      protocol: parsed.data.protocol,
-    });
-  }
-
-  return NextResponse.json({
-    success: true,
-    writtenKeyId: parsed.data.keyId,
-    protocol: parsed.data.protocol,
-  });
+export async function POST() {
+  // A successful HTTP response must only be returned after the physical device
+  // confirms the write operation. The device bridge is not implemented here yet.
+  return NextResponse.json(
+    {
+      success: false,
+      error: "Устройство iButton не подключено. Запись через веб-приложение пока недоступна.",
+      code: "DEVICE_NOT_CONNECTED",
+    },
+    { status: 503 }
+  );
 }
