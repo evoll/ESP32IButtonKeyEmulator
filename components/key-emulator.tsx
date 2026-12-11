@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -39,7 +39,6 @@ export function KeyEmulator({ keyId }: { keyId: string }) {
   const [key, setKey] = useState<IButtonKey | null>(null);
   const [state, setState] = useState<EmuState>("loading");
   const [readerResponse, setReaderResponse] = useState<string | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -80,7 +79,6 @@ export function KeyEmulator({ keyId }: { keyId: string }) {
     activateEmulation();
     return () => {
       controller.abort();
-      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [keyId, router]);
 
