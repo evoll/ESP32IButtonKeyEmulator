@@ -88,7 +88,10 @@
         <div class="usb-illustration"><div class="usb-icon">⇄</div><div><b>Freenove ESP32-S3 FNK0104B</b><small>Подключите устройство к USB</small></div></div>
         <div class="connection-panel">
           <div class="connection-status" id="device-status" role="status" aria-live="polite"><i class="dot blue"></i><span>Устройство не подключено</span></div>
-          <button type="button" class="button primary connect-button" id="connect-device">Подключить устройство <span>↗</span></button>
+          <div class="connection-actions">
+            <button type="button" class="button primary connect-button" id="connect-device">Подключить устройство <span>↗</span></button>
+            <button type="button" class="button disconnect-button" id="disconnect-device" disabled>Отключить</button>
+          </div>
           <p class="connection-help" id="connection-help">Сначала выберите USB-порт. После успешного подключения станет доступна отдельная кнопка прошивки.</p>
         </div>
         <div id="installer-host" class="installer-host"><span class="install-message">Загрузка установщика…</span></div>
@@ -126,6 +129,7 @@
     const releaseVersion = document.getElementById("version");
     const checksum = document.getElementById("checksum");
     const connectButton = document.getElementById("connect-device");
+    const disconnectButton = document.getElementById("disconnect-device");
     const deviceStatus = document.getElementById("device-status");
     const connectionHelp = document.getElementById("connection-help");
     let selectedPort = null;
@@ -137,7 +141,9 @@
       deviceStatus.querySelector("span").textContent = message;
       connectionHelp.textContent = detail;
       if (flashButton) flashButton.hidden = !connected;
-      connectButton.textContent = connected ? "Устройство подключено · сменить порт" : "Подключить устройство";
+      connectButton.innerHTML = connected ? "Сменить порт" : 'Подключить устройство <span>↗</span>';
+      disconnectButton.disabled = !connected;
+      disconnectButton.setAttribute("aria-label", connected ? "Отключить выбранный COM-порт" : "Нет выбранного COM-порта");
     }
 
     function showNoFirmware() {
@@ -234,6 +240,18 @@
         setDeviceStatus(false, "Устройство не подключено", "Нажмите «Подключить устройство» и выберите порт платы FNK0104B.");
       }
     }
+
+    disconnectButton.addEventListener("click", async () => {
+      const port = selectedPort;
+      if (!port) return;
+      selectedPort = null;
+      try {
+        if (port.readable || port.writable) await port.close();
+      } catch (error) {
+        console.warn("Serial port close returned an error:", error);
+      }
+      setDeviceStatus(false, "Устройство отключено", "COM-порт освобождён. Для повторного подключения выберите порт слева.");
+    });
 
     connectButton.addEventListener("click", async () => {
       if (!("serial" in navigator)) {
