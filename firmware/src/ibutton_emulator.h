@@ -6,7 +6,7 @@
 #include "ibutton_reader.h"
 
 #ifndef EMU_PIN
-#define EMU_PIN 17
+#define EMU_PIN 14
 #endif
 
 typedef struct {

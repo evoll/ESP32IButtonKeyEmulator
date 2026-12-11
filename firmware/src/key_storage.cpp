@@ -1,240 +1,184 @@
 #include "key_storage.h"
-
 #include <Arduino.h>
+#include <SD_MMC.h>
 #include <string.h>
-#include <SD.h>
-#include <SPI.h>
+#include <stdio.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 
+namespace {
 static bool sd_available = false;
-// FNK0104B on-board microSD slot is wired to the ESP32-S3 SDMMC lines.
-// It is driven here in SPI mode (SD.h) on the same physical lines:
-//   CLK -> SCK, CMD -> MOSI, DAT0 -> MISO, DAT3 -> CS.
-// (GPIO33-37 are reserved for the octal PSRAM and must not be used.)
-static int sd_cs = 47;
-static int sd_mosi = 40;
-static int sd_miso = 39;
-static int sd_sck = 38;
-
-void key_storage_set_pins(int cs, int mosi, int miso, int sck) {
-    sd_cs = cs;
-    sd_mosi = mosi;
-    sd_miso = miso;
-    sd_sck = sck;
+static SemaphoreHandle_t storage_mutex = nullptr;
+static key_storage_entry_t scratch[KEY_STORAGE_MAX_KEYS];
+static constexpr int SD_CLK=38, SD_CMD=40, SD_D0=39, SD_D1=41, SD_D2=48, SD_D3=47;
+static bool lock_storage() {
+    return storage_mutex && xSemaphoreTake(storage_mutex,pdMS_TO_TICKS(5000))==pdTRUE;
+}
+static void unlock_storage() { if(storage_mutex) xSemaphoreGive(storage_mutex); }
+static int hex_value(char c) {
+    if(c>='0'&&c<='9') return c-'0';
+    if(c>='A'&&c<='F') return c-'A'+10;
+    if(c>='a'&&c<='f') return c-'a'+10;
+    return -1;
+}
+static bool parse_u32(const String& s,uint32_t* out) {
+    if(!out||s.length()==0) return false;
+    uint64_t n=0;
+    for(size_t i=0;i<s.length();++i) {
+        char c=s[i]; if(c<'0'||c>'9') return false;
+        n=n*10U+static_cast<uint32_t>(c-'0'); if(n>UINT32_MAX) return false;
+    }
+    *out=static_cast<uint32_t>(n); return true;
+}
+static bool protocol_length(key_protocol_t protocol,uint8_t* len) {
+    if(!len) return false;
+    if(protocol==PROTOCOL_DS1990A||protocol==PROTOCOL_CYFRAL) {*len=8;return true;}
+    if(protocol==PROTOCOL_METAKOM) {*len=4;return true;}
+    return false;
+}
+static bool decode_hex(const String& hex,uint8_t len,uint8_t* out) {
+    if(!out||len==0||len>IBUTTON_ID_MAX_BYTES||hex.length()!=len*2) return false;
+    for(uint8_t i=0;i<len;++i) {
+        int hi=hex_value(hex[i*2]),lo=hex_value(hex[i*2+1]);
+        if(hi<0||lo<0) return false;
+        out[i]=static_cast<uint8_t>((hi<<4)|lo);
+    }
+    return true;
+}
+static void bytes_to_hex(const uint8_t* id,uint8_t len,char* out) {
+    char* p=out;
+    for(uint8_t i=0;i<len;++i){snprintf(p,3,"%02X",id[i]);p+=2;}
+    *p='\\0';
+}
+static bool write_header(File& f) {
+    static const char header[]="index;name;protocol;id_hex;id_length;timestamp\n";
+    return f.write(reinterpret_cast<const uint8_t*>(header),sizeof(header)-1)==sizeof(header)-1;
+}
+static bool write_entry(File& f,const key_storage_entry_t& e) {
+    char id[IBUTTON_ID_MAX_BYTES*2+1]={0};bytes_to_hex(e.id,e.id_length,id);
+    char row[KEY_STORAGE_MAX_NAME+96];
+    int n=snprintf(row,sizeof(row),"%lu;%s;%d;%s;%u;%lu\n",
+      static_cast<unsigned long>(e.index),e.name,static_cast<int>(e.protocol),id,
+      static_cast<unsigned>(e.id_length),static_cast<unsigned long>(e.timestamp));
+    return n>0&&static_cast<size_t>(n)<sizeof(row)&&
+      f.write(reinterpret_cast<const uint8_t*>(row),static_cast<size_t>(n))==static_cast<size_t>(n);
+}
+static int load_unlocked(key_storage_entry_t* entries,int max_entries) {
+    if(!sd_available||!entries||max_entries<=0) return 0;
+    if(max_entries>KEY_STORAGE_MAX_KEYS) max_entries=KEY_STORAGE_MAX_KEYS;
+    File f=SD_MMC.open(KEY_STORAGE_FILE,FILE_READ); if(!f) return 0;
+    int count=0; bool first=true;
+    while(f.available()&&count<max_entries) {
+        String line=f.readStringUntil('\n');line.trim();if(line.length()==0)continue;
+        if(first){first=false;if(line.startsWith("index;"))continue;}
+        int p1=line.indexOf(';');if(p1<=0)continue;
+        int p2=line.indexOf(';',p1+1),p3=line.indexOf(';',p2+1),
+            p4=line.indexOf(';',p3+1),p5=line.indexOf(';',p4+1);
+        if(p2<=p1+1||p3<=p2+1||p4<=p3+1||p5<=p4+1)continue;
+        String idxs=line.substring(0,p1),name=line.substring(p1+1,p2),
+          protos=line.substring(p2+1,p3),idhex=line.substring(p3+1,p4),
+          lens=line.substring(p4+1,p5),times=line.substring(p5+1);
+        uint32_t index=0,protocol=0,len=0,timestamp=0;
+        if(!parse_u32(idxs,&index)||!parse_u32(protos,&protocol)||
+           !parse_u32(lens,&len)||!parse_u32(times,&timestamp))continue;
+        if(name.length()==0||name.length()>=KEY_STORAGE_MAX_NAME||
+           protocol<PROTOCOL_DS1990A||protocol>PROTOCOL_METAKOM||
+           len==0||len>IBUTTON_ID_MAX_BYTES)continue;
+        key_storage_entry_t e={};
+        e.index=index; e.protocol=static_cast<key_protocol_t>(protocol);
+        e.id_length=static_cast<uint8_t>(len);e.timestamp=timestamp;
+        uint8_t expected=0;
+        if(!protocol_length(e.protocol,&expected)||expected!=e.id_length||
+           !decode_hex(idhex,e.id_length,e.id))continue;
+        memcpy(e.name,name.c_str(),name.length());e.name[name.length()]='\\0';
+        entries[count++]=e;
+    }
+    f.close();return count;
+}
+static uint32_t next_unlocked() {
+    int count=load_unlocked(scratch,KEY_STORAGE_MAX_KEYS);uint32_t next=1;
+    for(int i=0;i<count;++i) if(scratch[i].index>=next) {
+        if(scratch[i].index==UINT32_MAX)return UINT32_MAX;
+        next=scratch[i].index+1;
+    }
+    return next;
+}
 }
 
 bool key_storage_init() {
-    SPI.begin(sd_sck, sd_miso, sd_mosi, sd_cs);
-
-    if (!SD.begin(sd_cs, SPI)) {
-        Serial.println("SD card init failed");
-        sd_available = false;
-        return false;
+    if(!storage_mutex)storage_mutex=xSemaphoreCreateMutex();
+    if(!storage_mutex||!lock_storage())return false;
+    if(!SD_MMC.setPins(SD_CLK,SD_CMD,SD_D0,SD_D1,SD_D2,SD_D3)) {
+        Serial.println("SDMMC pin setup failed");unlock_storage();return false;
     }
-
-    uint8_t cardType = SD.cardType();
-    if (cardType == CARD_NONE) {
-        Serial.println("No SD card attached");
-        sd_available = false;
-        return false;
+    if(!SD_MMC.begin("/sdcard",false,false,20000000,5)) {
+        Serial.println("SDMMC mount failed");unlock_storage();return false;
     }
-
-    sd_available = true;
-    Serial.printf("SD card initialized, type: %d, size: %llu MB\n",
-                  cardType, SD.cardSize() / (1024 * 1024));
-
-    if (!SD.exists(KEY_STORAGE_FILE)) {
-        File f = SD.open(KEY_STORAGE_FILE, FILE_WRITE);
-        if (f) {
-            f.println("index;name;protocol;id_hex;id_length;timestamp");
-            f.close();
-            Serial.println("Created " KEY_STORAGE_FILE);
-        }
+    if(!SD_MMC.exists(KEY_STORAGE_FILE)&&SD_MMC.exists(KEY_STORAGE_BACKUP_FILE))
+        SD_MMC.rename(KEY_STORAGE_BACKUP_FILE,KEY_STORAGE_FILE);
+    if(SD_MMC.cardType()==CARD_NONE) {
+        Serial.println("No microSD card attached");SD_MMC.end();unlock_storage();return false;
     }
-
-    return true;
+    sd_available=true;SD_MMC.remove(KEY_STORAGE_TEMP_FILE);
+    Serial.printf("SDMMC initialized, size: %llu MB\n",SD_MMC.cardSize()/(1024ULL*1024ULL));
+    if(!SD_MMC.exists(KEY_STORAGE_FILE)) {
+        File f=SD_MMC.open(KEY_STORAGE_FILE,FILE_WRITE);
+        if(!f||!write_header(f)){if(f)f.close();sd_available=false;unlock_storage();return false;}
+        f.close();
+    }
+    unlock_storage();return true;
 }
-
-bool key_storage_available() {
-    return sd_available;
+bool key_storage_available(){return sd_available;}
+bool key_storage_save(const char* name,key_protocol_t protocol,const uint8_t* id,
+                      uint8_t id_length,uint32_t* saved_index) {
+    uint8_t expected=0;
+    if(!sd_available||!name||!id||name[0]=='\\0'||strlen(name)>=KEY_STORAGE_MAX_NAME||
+       strchr(name,';')||strchr(name,'\\n')||strchr(name,'\\r')||strchr(name,'"')||
+       strchr(name,'\\\\')||!protocol_length(protocol,&expected)||id_length!=expected)return false;
+    if(!lock_storage())return false;
+    uint32_t index=next_unlocked();
+    if(index==UINT32_MAX){unlock_storage();return false;}
+    key_storage_entry_t e={};e.index=index;e.protocol=protocol;e.id_length=id_length;
+    e.timestamp=millis()/1000U;memcpy(e.name,name,strlen(name)+1);memcpy(e.id,id,id_length);
+    File f=SD_MMC.open(KEY_STORAGE_FILE,FILE_APPEND);
+    if(!f){unlock_storage();return false;}
+    bool ok=write_entry(f,e);f.flush();f.close();
+    if(ok&&saved_index)*saved_index=index;
+    unlock_storage();return ok;
 }
-
-static void bytes_to_hex(const uint8_t* bytes, uint8_t len, char* out) {
-    char* p = out;
-    for (uint8_t i = 0; i < len; i++) {
-        p += sprintf(p, "%02X", bytes[i]);
-    }
-    *p = '\0';
+int key_storage_load_all(key_storage_entry_t* entries,int max_entries) {
+    if(!entries||max_entries<=0||!lock_storage())return 0;
+    int n=load_unlocked(entries,max_entries);unlock_storage();return n;
 }
-
-static int hex_to_byte(char c) {
-    if (c >= '0' && c <= '9') return c - '0';
-    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-    return -1;
-}
-
-static int hex_to_bytes(const char* hex, uint8_t* out, uint8_t max_len) {
-    int len = strlen(hex);
-    if (len % 2 != 0) return 0;
-    int byte_count = len / 2;
-    if (byte_count > max_len) byte_count = max_len;
-    for (int i = 0; i < byte_count; i++) {
-        int hi = hex_to_byte(hex[i * 2]);
-        int lo = hex_to_byte(hex[i * 2 + 1]);
-        if (hi < 0 || lo < 0) return 0;
-        out[i] = (uint8_t)((hi << 4) | lo);
-    }
-    return byte_count;
-}
-
-bool key_storage_save(const char* name, key_protocol_t protocol, const uint8_t* id, uint8_t id_length) {
-    if (!sd_available || name == nullptr || id == nullptr ||
-        name[0] == '\0' || strlen(name) >= KEY_STORAGE_MAX_NAME ||
-        id_length == 0 || id_length > IBUTTON_ID_MAX_BYTES ||
-        strchr(name, ';') != nullptr || strchr(name, '\n') != nullptr ||
-        strchr(name, '\r') != nullptr) {
-        return false;
-    }
-
-    uint32_t idx = key_storage_next_index();
-    char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
-    bytes_to_hex(id, id_length, id_hex);
-
-    uint32_t ts = (uint32_t)(millis() / 1000);
-
-    File f = SD.open(KEY_STORAGE_FILE, FILE_APPEND);
-    if (!f) {
-        Serial.println("Failed to open keys file for append");
-        return false;
-    }
-
-    f.printf("%lu;%s;%d;%s;%u;%lu\n", (unsigned long)idx, name, (int)protocol, id_hex, (unsigned)id_length, (unsigned long)ts);
-    f.close();
-
-    Serial.printf("Key saved: idx=%lu, name=%s, protocol=%d, id=%s\n", (unsigned long)idx, name, (int)protocol, id_hex);
-    return true;
-}
-
-int key_storage_load_all(key_storage_entry_t* entries, int max_entries) {
-    if (!sd_available) return 0;
-
-    File f = SD.open(KEY_STORAGE_FILE, FILE_READ);
-    if (!f) return 0;
-
-    int count = 0;
-    bool first_line = true;
-
-    while (f.available() && count < max_entries) {
-        String line = f.readStringUntil('\n');
-        line.trim();
-
-        if (line.length() == 0) continue;
-        if (first_line) {
-            if (line.startsWith("index")) {
-                first_line = false;
-                continue;
-            }
-        }
-        first_line = false;
-
-        key_storage_entry_t entry;
-        memset(&entry, 0, sizeof(entry));
-
-        int p1 = line.indexOf(';');
-        int p2 = line.indexOf(';', p1 + 1);
-        int p3 = line.indexOf(';', p2 + 1);
-        int p4 = line.indexOf(';', p3 + 1);
-        int p5 = line.indexOf(';', p4 + 1);
-
-        if (p1 < 0 || p2 < 0 || p3 < 0 || p4 < 0 || p5 < 0) continue;
-
-        String idx_str = line.substring(0, p1);
-        String name_str = line.substring(p1 + 1, p2);
-        String proto_str = line.substring(p2 + 1, p3);
-        String id_hex_str = line.substring(p3 + 1, p4);
-        String id_len_str = line.substring(p4 + 1, p5);
-        String ts_str = line.substring(p5 + 1);
-
-        entry.index = (uint32_t)idx_str.toInt();
-        strncpy(entry.name, name_str.c_str(), KEY_STORAGE_MAX_NAME - 1);
-        entry.name[KEY_STORAGE_MAX_NAME - 1] = '\0';
-
-        int proto = proto_str.toInt();
-        if (proto >= PROTOCOL_UNKNOWN && proto <= PROTOCOL_METAKOM) {
-            entry.protocol = (key_protocol_t)proto;
-        } else {
-            entry.protocol = PROTOCOL_UNKNOWN;
-        }
-
-        entry.id_length = (uint8_t)id_len_str.toInt();
-        if (entry.id_length > IBUTTON_ID_MAX_BYTES) entry.id_length = IBUTTON_ID_MAX_BYTES;
-
-        int decoded = hex_to_bytes(id_hex_str.c_str(), entry.id, entry.id_length);
-        if (decoded > 0) entry.id_length = (uint8_t)decoded;
-
-        entry.timestamp = (uint32_t)ts_str.toInt();
-
-        memcpy(&entries[count], &entry, sizeof(key_storage_entry_t));
-        count++;
-    }
-
-    f.close();
-    return count;
-}
-
 bool key_storage_delete(uint32_t index) {
-    if (!sd_available) return false;
-
-    key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
-    int count = key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
-
-    bool found = false;
-    for (int i = 0; i < count; i++) {
-        if (entries[i].index == index) {
-            found = true;
-            break;
-        }
+    if(!sd_available||!lock_storage())return false;
+    int count=load_unlocked(scratch,KEY_STORAGE_MAX_KEYS);bool found=false;
+    for(int i=0;i<count;++i)if(scratch[i].index==index){found=true;break;}
+    if(!found){unlock_storage();return false;}
+    SD_MMC.remove(KEY_STORAGE_TEMP_FILE);
+    File tmp=SD_MMC.open(KEY_STORAGE_TEMP_FILE,FILE_WRITE);
+    if(!tmp||!write_header(tmp)){if(tmp)tmp.close();SD_MMC.remove(KEY_STORAGE_TEMP_FILE);unlock_storage();return false;}
+    bool ok=true;
+    for(int i=0;i<count;++i)if(scratch[i].index!=index&&!write_entry(tmp,scratch[i])){ok=false;break;}
+    tmp.flush();tmp.close();
+    if(!ok){SD_MMC.remove(KEY_STORAGE_TEMP_FILE);unlock_storage();return false;}
+    SD_MMC.remove(KEY_STORAGE_BACKUP_FILE);
+    bool had=SD_MMC.exists(KEY_STORAGE_FILE);
+    if(had&&!SD_MMC.rename(KEY_STORAGE_FILE,KEY_STORAGE_BACKUP_FILE)){
+        SD_MMC.remove(KEY_STORAGE_TEMP_FILE);unlock_storage();return false;
     }
-    if (!found) return false;
-
-    File f = SD.open(KEY_STORAGE_FILE, FILE_WRITE);
-    if (!f) return false;
-
-    f.println("index;name;protocol;id_hex;id_length;timestamp");
-
-    int saved = 0;
-    for (int i = 0; i < count; i++) {
-        if (entries[i].index == index) continue;
-
-        char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
-        bytes_to_hex(entries[i].id, entries[i].id_length, id_hex);
-        f.printf("%lu;%s;%d;%s;%u;%lu\n",
-                 (unsigned long)entries[i].index, entries[i].name,
-                 (int)entries[i].protocol, id_hex,
-                 (unsigned)entries[i].id_length, (unsigned long)entries[i].timestamp);
-        saved++;
+    if(!SD_MMC.rename(KEY_STORAGE_TEMP_FILE,KEY_STORAGE_FILE)){
+        if(had)SD_MMC.rename(KEY_STORAGE_BACKUP_FILE,KEY_STORAGE_FILE);
+        SD_MMC.remove(KEY_STORAGE_TEMP_FILE);unlock_storage();return false;
     }
-
-    f.close();
-
-    Serial.printf("Key deleted: idx=%lu, remaining=%d\n", (unsigned long)index, saved);
-    return true;
+    if(had)SD_MMC.remove(KEY_STORAGE_BACKUP_FILE);
+    unlock_storage();return true;
 }
-
 int key_storage_count() {
-    key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
-    return key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
+    if(!sd_available||!lock_storage())return 0;
+    int n=load_unlocked(scratch,KEY_STORAGE_MAX_KEYS);unlock_storage();return n;
 }
-
 uint32_t key_storage_next_index() {
-    key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
-    int count = key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
-
-    uint32_t max_idx = 0;
-    for (int i = 0; i < count; i++) {
-        if (entries[i].index >= max_idx) {
-            max_idx = entries[i].index + 1;
-        }
-    }
-    return max_idx;
+    if(!sd_available||!lock_storage())return 0;
+    uint32_t n=next_unlocked();unlock_storage();return n;
 }

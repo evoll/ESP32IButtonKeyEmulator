@@ -19,10 +19,10 @@ static const uint16_t TFT_W = 320;
 static const uint16_t TFT_H = 240;
 
 // Touch pin definitions for FNK0104B (external touch panel wiring)
-static const int TOUCH_SDA = 3;
-static const int TOUCH_SCL = 4;
-static const int TOUCH_RST = 2;
-static const int TOUCH_INT = 5;
+static const int TOUCH_SDA = 16;
+static const int TOUCH_SCL = 15;
+static const int TOUCH_RST = 18;
+static const int TOUCH_INT = 17;
 
 // LVGL display buffer — use PSRAM if available
 static lv_disp_draw_buf_t disp_buf;
@@ -101,8 +101,8 @@ static void lv_tick_task(void* arg) {
     lv_tick_inc(1);
 }
 
-// Battery ADC pin on FNK0104B — GPIO14 (ADC2_CH6)
-#define BATTERY_PIN 14
+// Battery voltage divider on FNK0104B is connected to GPIO9.
+#define BATTERY_PIN 9
 
 // Wakeup grace period: after waking from deep sleep the RST button is still
 // held, so ignore it briefly to avoid a spurious "cancel" press.

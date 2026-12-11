@@ -6,10 +6,10 @@
 // GPIO pins of the 5D Rocker joystick + SET/RST buttons (active LOW, pull-up).
 // Overridable via PlatformIO build flags.
 #ifndef JOY_UP_PIN
-#define JOY_UP_PIN 1
+#define JOY_UP_PIN 4
 #endif
 #ifndef JOY_DOWN_PIN
-#define JOY_DOWN_PIN 6
+#define JOY_DOWN_PIN 5
 #endif
 #ifndef JOY_LEFT_PIN
 #define JOY_LEFT_PIN 7
@@ -18,10 +18,10 @@
 #define JOY_RIGHT_PIN 8
 #endif
 #ifndef JOY_CENTER_PIN
-#define JOY_CENTER_PIN 9
+#define JOY_CENTER_PIN 6
 #endif
 #ifndef SET_BTN_PIN
-#define SET_BTN_PIN 16
+#define SET_BTN_PIN 1
 #endif
 #ifndef RST_BTN_PIN
 #define RST_BTN_PIN 21
