@@ -77,6 +77,35 @@ static lv_obj_t* library_search_keyboard = nullptr;
 
 static lv_timer_t* library_timer = nullptr;
 
+// Rebuild filtered lists after the LVGL button-matrix event has unwound.
+// Synchronous lv_obj_clean()/recreation inside VALUE_CHANGED can exhaust the
+// Arduino loopTask stack when the virtual keyboard is used for searching.
+static lv_timer_t* emu_search_debounce_timer = nullptr;
+static lv_timer_t* library_search_debounce_timer = nullptr;
+static lv_timer_t* write_search_debounce_timer = nullptr;
+
+static void emu_search_debounce_cb(lv_timer_t* timer) {
+    lv_timer_pause(timer);
+    if (current_screen == SCREEN_EMULATE) emu_library_refresh();
+}
+static void library_search_debounce_cb(lv_timer_t* timer) {
+    lv_timer_pause(timer);
+    if (current_screen == SCREEN_LIBRARY) ui_library_refresh();
+}
+static void write_search_debounce_cb(lv_timer_t* timer) {
+    lv_timer_pause(timer);
+    if (current_screen == SCREEN_WRITE) write_library_refresh();
+}
+static void schedule_search_refresh(lv_timer_t** timer, lv_timer_cb_t callback) {
+    if (*timer == nullptr) {
+        *timer = lv_timer_create(callback, 180, nullptr);
+        if (*timer == nullptr) return;
+        lv_timer_pause(*timer);
+    }
+    lv_timer_reset(*timer);
+    lv_timer_resume(*timer);
+}
+
 static lv_obj_t* save_name_textarea = nullptr;
 static lv_obj_t* save_keyboard = nullptr;
 static lv_obj_t* save_status_label = nullptr;
@@ -610,7 +639,7 @@ static void emu_library_refresh() {
 
 static void emu_library_search_handler(lv_event_t* e) {
     (void)e;
-    emu_library_refresh();
+    schedule_search_refresh(&emu_search_debounce_timer, emu_search_debounce_cb);
 }
 
 static void emu_open_library_handler(lv_event_t* e) {
@@ -779,7 +808,7 @@ static bool str_contains_ignore_case(const char* haystack, const char* needle) {
 
 static void library_search_handler(lv_event_t* e) {
     (void)e;
-    ui_library_refresh();
+    schedule_search_refresh(&library_search_debounce_timer, library_search_debounce_cb);
 }
 
 // ─── Library screen refresh ───────────────────────────────────────
@@ -1362,7 +1391,7 @@ static void write_library_refresh() {
 
 static void write_library_search_handler(lv_event_t* e) {
     (void)e;
-    write_library_refresh();
+    schedule_search_refresh(&write_search_debounce_timer, write_search_debounce_cb);
 }
 
 static void write_pick_lib_handler(lv_event_t* e) {
