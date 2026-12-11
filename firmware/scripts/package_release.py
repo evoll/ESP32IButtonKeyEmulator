@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FLASH_MODE = "dio"  # ESP Web Tools requires DIO when the board flash mode is QIO.
 FIRMWARE_DIR = ROOT / "firmware"
 BUILD_DIR = FIRMWARE_DIR / ".pio" / "build" / "esp32-s3-dev"
+VERSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$")
 
 
 def run(command: list[str]) -> None:
@@ -32,16 +34,6 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def find_boot_app0() -> Path:
-    packages = Path.home() / ".platformio" / "packages"
-    if packages.exists():
-        matches = sorted(packages.glob("framework-arduinoespressif32/**/boot_app0.bin"))
-        if matches:
-            return matches[0]
-    raise FileNotFoundError(
-        "boot_app0.bin was not found in the PlatformIO Arduino framework package"
-    )
-
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -49,6 +41,9 @@ def main() -> int:
     parser.add_argument("--output-dir", default=str(ROOT / "firmware" / "dist"))
     parser.add_argument("--chip", default="esp32s3")
     args = parser.parse_args()
+
+    if not VERSION_RE.fullmatch(args.version):
+        raise ValueError("Invalid version string")
 
     output = Path(args.output_dir).resolve()
     if output in (ROOT, FIRMWARE_DIR) or ROOT not in output.parents:
@@ -62,25 +57,23 @@ def main() -> int:
     bootloader = BUILD_DIR / "bootloader.bin"
     partitions = BUILD_DIR / "partitions.bin"
     application = BUILD_DIR / "firmware.bin"
-    boot_app0 = find_boot_app0()
 
-    for item in (bootloader, partitions, application, boot_app0):
+    for item in (bootloader, partitions, application):
         if not item.is_file() or item.stat().st_size == 0:
             raise FileNotFoundError(f"Required firmware image is missing or empty: {item}")
 
     bootloader_out = output / "bootloader.bin"
     partitions_out = output / "partitions.bin"
-    boot_app0_out = output / "boot_app0.bin"
     application_out = output / "firmware-app.bin"
     for src, dst in (
         (bootloader, bootloader_out),
         (partitions, partitions_out),
-        (boot_app0, boot_app0_out),
         (application, application_out),
     ):
         shutil.copy2(src, dst)
 
-    merged = output / "firmware.bin"
+    image_name = f"firmware-{args.version}-keyemu-FNK0104B.bin"
+    merged = output / image_name
     run([
         sys.executable, "-m", "esptool",
         "--chip", args.chip,
@@ -91,7 +84,6 @@ def main() -> int:
         "--flash_size", "16MB",
         "0x0", str(bootloader_out),
         "0x8000", str(partitions_out),
-        "0xe000", str(boot_app0_out),
         "0x10000", str(application_out),
     ])
 
@@ -112,7 +104,7 @@ def main() -> int:
         "builds": [
             {
                 "chipFamily": "ESP32-S3",
-                "parts": [{"path": "firmware.bin", "offset": 0}],
+                "parts": [{"path": image_name, "offset": 0}],
             }
         ],
     }
@@ -127,7 +119,9 @@ def main() -> int:
         "flashSize": "16MB",
         "flashMode": FLASH_MODE,
         "flashFrequency": "80m",
-        "image": "firmware.bin",
+        "image": image_name,
+        "board": "Freenove FNK0104B",
+        "ota": False,
         "imageSize": merged_size,
         "sha256": sha256(merged),
     }
@@ -143,9 +137,11 @@ def main() -> int:
         f"ESP32 iButton Key Emulator {args.version}\n"
         "Target: Freenove ESP32-S3 Display FNK0104B (ESP32-S3, 16MB Flash)\n"
         f"Flash mode: {FLASH_MODE.upper()} · frequency: 80 MHz.\n"
+        f"Image: {image_name}\n"
+        "Single factory application partition; OTA is not configured.\n"
         "This is a merged, complete image. Flash at offset 0x0.\n"
         "Recommended method: the project's GitHub Pages installer (ESP Web Tools).\n"
-        "Manual command: python -m esptool --chip esp32s3 --port PORT write_flash 0x0 firmware.bin\n"
+        "Manual command: python -m esptool --chip esp32s3 --port PORT write_flash 0x0 {image_name}\n"
         f"Size: {merged_size} bytes\n"
         f"SHA-256: {sha256(merged)}\n",
         encoding="utf-8",
@@ -154,8 +150,7 @@ def main() -> int:
     archive = output / "firmware-parts.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for filename in (
-            "bootloader.bin", "partitions.bin", "boot_app0.bin",
-            "firmware-app.bin", "flash-info.txt", "SHA256SUMS",
+            "bootloader.bin", "partitions.bin", "firmware-app.bin", "flash-info.txt", "SHA256SUMS",
         ):
             zf.write(output / filename, arcname=filename)
 
@@ -166,6 +161,6 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except (OSError, subprocess.CalledProcessError, RuntimeError) as error:
+    except (OSError, subprocess.CalledProcessError, RuntimeError, ValueError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         raise SystemExit(1)
