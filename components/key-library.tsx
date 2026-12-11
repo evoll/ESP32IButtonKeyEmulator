@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
-import type { IButtonKey } from "@/lib/models";
+import type { IButtonKey, KeyProtocol } from "@/lib/models";
 import { deviceFetch } from "@/lib/device-client";
 
 const protocolIcons: Record<string, typeof Fingerprint> = {
@@ -112,8 +112,8 @@ export function KeyLibrary({ initialKeys }: { initialKeys: IButtonKey[] }) {
   );
 
   const handleWrite = useCallback(
-    (id: string) => {
-      router.push(`/write?id=${id}`);
+    (id: string, protocol: KeyProtocol) => {
+      router.push(`/write?id=${encodeURIComponent(id)}&protocol=${protocol}`);
     },
     [router]
   );
@@ -234,7 +234,7 @@ export function KeyLibrary({ initialKeys }: { initialKeys: IButtonKey[] }) {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleWrite(key.keyId)}
+                      onClick={() => handleWrite(key.keyId, key.protocol)}
                       title="Записать на таблетку"
                     >
                       <PenLine className="mr-1.5 h-4 w-4" />
