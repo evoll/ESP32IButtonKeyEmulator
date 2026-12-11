@@ -23,14 +23,13 @@ if not FONT.exists() or FONT.stat().st_size < 100_000:
     with urllib.request.urlopen(request, timeout=60) as response:
         FONT.write_bytes(response.read())
 
-ranges = ["0x20-0x7E", "0xA0-0xFF", "0x401", "0x410-0x44F", "0x451"]
+glyph_range = "0x20-0x7E,0xA0-0xFF,0x401,0x410-0x44F,0x451"
 for size in (12, 14, 16, 18, 20, 28):
     output = ROOT / "src" / f"ui_font_cyrillic_{size}.c"
     command = [
         "npx", "--yes", "lv_font_conv@1.5.3", "--font", str(FONT),
     ]
-    for glyph_range in ranges:
-        command.extend(["--range", glyph_range])
+    command.extend(["--range", glyph_range])
     command.extend([
         "--size", str(size), "--format", "lvgl", "--bpp", "4",
         "--lv-include", "lvgl.h",
