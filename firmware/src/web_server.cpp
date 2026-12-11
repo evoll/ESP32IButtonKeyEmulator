@@ -100,7 +100,7 @@ static void handle_keys_get(AsyncWebServerRequest* request) {
         const char* proto_name = protocol_to_string(entries[i].protocol);
 
         char id_str[32];
-        snprintf(id_str, sizeof(id_str), "idx_%u", entries[i].index);
+        snprintf(id_str, sizeof(id_str), "idx_%lu", (unsigned long)entries[i].index);
 
         char created[32];
         if (entries[i].timestamp > 0) {
@@ -158,7 +158,7 @@ static void handle_keys_recent(AsyncWebServerRequest* request) {
         const char* proto_name = protocol_to_string(entries[i].protocol);
 
         char id_str[32];
-        snprintf(id_str, sizeof(id_str), "idx_%u", entries[i].index);
+        snprintf(id_str, sizeof(id_str), "idx_%lu", (unsigned long)entries[i].index);
 
         json += "{\"id\":\"";
         json += id_str;
@@ -237,7 +237,7 @@ static void handle_keys_post(AsyncWebServerRequest* request) {
     }
 
     char id_str[32];
-    snprintf(id_str, sizeof(id_str), "idx_%u", key_storage_next_index() - 1);
+    snprintf(id_str, sizeof(id_str), "idx_%lu", (unsigned long)(key_storage_next_index() - 1));
 
     char json[512];
     snprintf(json, sizeof(json),
@@ -264,7 +264,7 @@ static void handle_keys_get_one(AsyncWebServerRequest* request) {
             char json[512];
             snprintf(json, sizeof(json),
                 "{\"id\":\"idx_%u\",\"name\":\"%s\",\"protocol\":\"%s\",\"keyId\":\"%s\"}",
-                entries[i].index, entries[i].name,
+                (unsigned long)entries[i].index, entries[i].name,
                 protocol_to_string(entries[i].protocol), id_hex);
             send_json(request, 200, json);
             return;
