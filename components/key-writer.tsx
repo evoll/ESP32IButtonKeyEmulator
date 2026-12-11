@@ -57,10 +57,16 @@ function formatKeyId(raw: string): string {
   return raw.replace(/[^0-9A-Fa-f]/g, "").toUpperCase();
 }
 
-export function KeyWriter({ initialKeyId }: { initialKeyId?: string }) {
+export function KeyWriter({
+  initialKeyId,
+  initialProtocol,
+}: {
+  initialKeyId?: string;
+  initialProtocol?: KeyProtocol;
+}) {
   const [keyIdInput, setKeyIdInput] = useState(initialKeyId ?? "");
   const [protocol, setProtocol] = useState<KeyProtocol | null>(
-    initialKeyId ? detectProtocol(initialKeyId) : null
+    initialProtocol ?? (initialKeyId ? detectProtocol(initialKeyId) : null)
   );
   const [state, setState] = useState<WriteState>("idle");
   const [writing, setWriting] = useState(false);
@@ -99,7 +105,7 @@ export function KeyWriter({ initialKeyId }: { initialKeyId?: string }) {
       return;
     }
 
-    const detected = detectProtocol(clean);
+    const detected = protocol ?? detectProtocol(clean);
     if (!detected) {
       toast.error(
         "Не удалось определить протокол. Проверьте формат ID (6, 8 или 16 hex-символов)"
@@ -138,7 +144,7 @@ export function KeyWriter({ initialKeyId }: { initialKeyId?: string }) {
     } finally {
       setWriting(false);
     }
-  }, [keyIdInput]);
+  }, [keyIdInput, protocol]);
 
   const handleVerify = useCallback(async () => {
     if (!writtenKeyId) return;
