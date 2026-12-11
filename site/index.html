@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="ESP32 iButton Key Emulator — проект, документация и прошивка Freenove ESP32-S3 FNK0104B прямо из браузера.">
+  <title>ESP32 iButton Key Emulator</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="На главную">
+      <span class="brand-mark">iB</span>
+      <span>ESP32 <b>iButton Emulator</b></span>
+    </a>
+    <nav>
+      <a href="#features">Возможности</a>
+      <a href="#install">Прошивка</a>
+      <a href="#docs">Документация</a>
+      <a class="github-link" href="https://github.com/evoll/ESP32IButtonKeyEmulator" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pulse"></span> OPEN SOURCE · ESP32-S3</p>
+        <h1>Ваш iButton.<br><span>Под вашим контролем.</span></h1>
+        <p class="hero-text">Открытый проект устройства для работы с ключами iButton на базе Freenove ESP32-S3 FNK0104B. Чтение, библиотека, эмуляция и запись — с управлением на дисплее и через веб-интерфейс.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#install">Установить прошивку <span>↓</span></a>
+          <a class="button ghost" href="https://github.com/evoll/ESP32IButtonKeyEmulator" target="_blank" rel="noreferrer">Исходный код ↗</a>
+        </div>
+        <div class="hero-meta">
+          <span><i class="dot green"></i> Freenove ESP32-S3 FNK0104B</span>
+          <span><i class="dot blue"></i> 16 MB Flash · 8 MB PSRAM</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-label="Схематичное изображение платы ESP32">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="chip">
+          <div class="chip-top"><span>ESP32-S3</span><span class="chip-led"></span></div>
+          <div class="chip-core">iB<span>UTTON</span></div>
+          <div class="chip-bottom"><span>FNK0104B</span><span>2.8” TFT</span></div>
+        </div>
+        <div class="float-tag tag-left">1-Wire</div>
+        <div class="float-tag tag-right">Wi-Fi</div>
+        <div class="float-tag tag-bottom">LVGL · microSD</div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Основные характеристики">
+      <div><strong>3</strong><span>формата ключей</span></div>
+      <div><strong>26</strong><span>типов болванок в проекте</span></div>
+      <div><strong>16 MB</strong><span>Flash-память платы</span></div>
+      <div><strong>Open</strong><span>исходный код</span></div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="section-heading">
+        <p class="eyebrow">ВОЗМОЖНОСТИ</p>
+        <h2>Всё необходимое — в одном устройстве</h2>
+        <p>Проект объединяет физический интерфейс на дисплее и браузерное управление через Wi-Fi.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card"><div class="feature-icon">⌁</div><h3>Чтение</h3><p>Получение идентификатора и определение поддерживаемого протокола ключа.</p><span class="protocols">DS1990A · Cyfral · Metakom</span></article>
+        <article class="feature-card"><div class="feature-icon">▤</div><h3>Библиотека</h3><p>Хранение записей на microSD, поиск, просмотр и управление сохранёнными ключами.</p><span class="protocols">microSD · CSV</span></article>
+        <article class="feature-card"><div class="feature-icon">◉</div><h3>Эмуляция</h3><p>Выбор сохранённого ключа и запуск эмуляции на отдельном выходе устройства.</p><span class="protocols">Отдельный GPIO</span></article>
+        <article class="feature-card"><div class="feature-icon">↗</div><h3>Запись</h3><p>Программирование совместимых перезаписываемых заготовок и проверка результата.</p><span class="protocols">26 профилей болванок</span></article>
+      </div>
+    </section>
+
+    <section class="install-section" id="install">
+      <div class="install-intro">
+        <p class="eyebrow">WEB INSTALLER</p>
+        <h2>Прошейте устройство<br>прямо из браузера</h2>
+        <p>Подключите плату по USB, выберите последовательный порт и установите последнюю стабильную прошивку. Утилита использует ESP Web Tools и Web Serial API — отдельная программа-прошивальщик не требуется.</p>
+        <div class="requirements">
+          <div><b>01</b><span>USB-кабель с передачей данных</span></div>
+          <div><b>02</b><span>Chrome или Edge на компьютере</span></div>
+          <div><b>03</b><span>Разрешение браузера на доступ к последовательному порту</span></div>
+        </div>
+      </div>
+      <div class="installer-card">
+        <div class="installer-header"><span class="status-badge"><i class="dot green"></i> ОФИЦИАЛЬНЫЙ INSTALLER</span><span class="version" id="version">Загрузка версии…</span></div>
+        <div class="usb-illustration"><div class="usb-icon">⇄</div><div><b>Freenove ESP32-S3 FNK0104B</b><small>Подключите устройство к USB</small></div></div>
+        <esp-web-install-button manifest="firmware/manifest.json" id="installer">
+          <button slot="activate" class="button primary install-button">Подключить и прошить <span>→</span></button>
+          <span slot="unsupported" class="install-message error">Браузер не поддерживает Web Serial. Откройте страницу в Chrome или Edge на компьютере.</span>
+          <span slot="not-allowed" class="install-message error">Для прошивки откройте страницу по HTTPS и разрешите доступ к последовательному порту.</span>
+          <span slot="shortcuts" class="install-message">Плата должна быть подключена напрямую через USB.</span>
+        </esp-web-install-button>
+        <a class="manual-link" href="https://github.com/evoll/ESP32IButtonKeyEmulator/releases/latest/download/firmware.bin">Скачать firmware.bin вручную ↗</a>
+        <p class="installer-note">Прошивка заменяет содержимое Flash-памяти. Убедитесь, что выбрана плата ESP32-S3 FNK0104B. Данные на физической microSD-карте не затрагиваются.</p>
+      </div>
+    </section>
+
+    <section class="steps section">
+      <div class="section-heading"><p class="eyebrow">КАК ЭТО РАБОТАЕТ</p><h2>Три шага до первого запуска</h2></div>
+      <div class="steps-grid">
+        <article><span>01</span><h3>Подключите</h3><p>Соедините FNK0104B с компьютером USB-кабелем с линиями данных.</p></article>
+        <article><span>02</span><h3>Выберите порт</h3><p>Нажмите кнопку установки и выберите порт, соответствующий вашей плате.</p></article>
+        <article><span>03</span><h3>Установите</h3><p>Дождитесь окончания записи и перезапуска устройства. Не отключайте USB во время прошивки.</p></article>
+      </div>
+    </section>
+
+    <section class="docs-section section" id="docs">
+      <div class="section-heading"><p class="eyebrow">ДОКУМЕНТАЦИЯ</p><h2>Изучайте и развивайте проект</h2></div>
+      <div class="docs-grid">
+        <a href="https://github.com/evoll/ESP32IButtonKeyEmulator/blob/main/firmware/README.md"><span>⌘</span><b>Сборка и подключение</b><small>Компоненты, схема GPIO и локальная сборка прошивки ↗</small></a>
+        <a href="https://github.com/evoll/ESP32IButtonKeyEmulator/blob/main/docs/features.md"><span>▣</span><b>Возможности проекта</b><small>Описание функций и реализованных модулей ↗</small></a>
+        <a href="https://github.com/evoll/ESP32IButtonKeyEmulator/releases"><span>⇩</span><b>Релизы</b><small>Готовые образы прошивки и контрольные суммы ↗</small></a>
+        <a href="https://github.com/evoll/ESP32IButtonKeyEmulator/issues"><span>◇</span><b>Обсуждения и задачи</b><small>Сообщения об ошибках и развитие проекта ↗</small></a>
+      </div>
+    </section>
+
+    <section class="warning"><b>Перед прошивкой</b><p>Устанавливайте прошивку только на совместимую плату Freenove ESP32-S3 FNK0104B. Прошивка полного образа перезаписывает существующее содержимое Flash. При необходимости сохраните ранее установленную прошивку и настройки.</p></section>
+  </main>
+
+  <footer><a class="brand" href="#top"><span class="brand-mark">iB</span><span>ESP32 <b>iButton Emulator</b></span></a><span>Открытый проект · <a href="https://github.com/evoll/ESP32IButtonKeyEmulator">GitHub ↗</a></span></footer>
+  <script>
+    fetch("firmware/release.json", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : Promise.reject())
+      .then((release) => {
+        document.getElementById("version").textContent = release.version || "Стабильная версия";
+      })
+      .catch(() => {
+        document.getElementById("version").textContent = "Актуальный релиз";
+      });
+  </script>
+</body>
+</html>
