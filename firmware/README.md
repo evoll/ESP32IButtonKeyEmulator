@@ -166,7 +166,20 @@ cd ibutton-key-emulator/firmware
 pio run
 ```
 
-PlatformIO автоматически загрузит официальный набор библиотек Freenove (LVGL 8.4.0, TFT_eSPI 2.5.43, TJpg_Decoder 1.1.0, FT6336U, Freenove WS2812 2.0.2, ESP32-audioI2S 3.0.12, OneWire 2.3.7, ESPAsyncWebServer 3.0.0, AsyncTCP 1.1.1) и скомпилирует прошивку.
+PlatformIO автоматически загрузит зависимости проекта (LVGL 8.4.0, TFT_eSPI 2.5.43, TJpg_Decoder 1.1.0, FT6336U, Freenove WS2812 2.0.2, OneWire 2.3.7, ESPAsyncWebServer и AsyncTCP) и скомпилирует прошивку.
+
+### Сборка готового образа для прошивки
+
+Обычная команда `pio run` создаёт набор бинарных компонентов в каталоге `.pio/build/esp32-s3-dev/`. Для передачи пользователю как одного готового образа используйте пакетировщик из корня репозитория после сборки:
+
+```bash
+python -m pip install esptool==4.9.0
+python firmware/scripts/package_release.py --version development
+```
+
+В каталоге `firmware/dist/` появится `firmware.bin` — объединённый образ bootloader, таблицы разделов, boot_app0 и приложения. Его записывают с адреса `0x0`. Рядом создаются manifest ESP Web Tools, метаданные версии, SHA-256 и ZIP с отдельными компонентами.
+
+Для выпуска версии используйте тег вида `vX.Y.Z`. GitHub Actions собирает прошивку с номером версии, прикладывает готовые файлы к GitHub Release и обновляет сайт установщика на GitHub Pages.
 
 ### Шаг 3. Подключение платы
 
