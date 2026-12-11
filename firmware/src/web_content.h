@@ -213,6 +213,33 @@ body{background:#f8f9fb;color:#111827}
 .settings-item-info{flex:1}.settings-item-label{font-size:16px;font-weight:550;color:#172033}.settings-item-desc{font-size:14px;color:#68789d;margin-top:3px}
 .toggle{width:36px;height:20px;border-radius:999px;background:#cbd2df;position:relative;flex-shrink:0}.toggle.active{background:#3868e8}.toggle-knob{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform .15s}.toggle.active .toggle-knob{transform:translateX(16px)}
 @media(max-width:600px){.reference-page{padding:0 4px 28px}.reference-heading{margin:24px 0 28px}.reference-heading h2{font-size:25px}.reference-write-card{padding:22px 18px}.reference-library-empty{min-height:360px}}
+
+/* Compact responsive home layout; scrolling remains available without a visible page rail. */
+html,body{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+.nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.hero{padding:24px 16px 18px}
+.hero-icon{width:58px;height:58px;font-size:28px;margin-bottom:12px}
+.hero h2{font-size:25px;margin-bottom:5px}
+.hero p{font-size:14px;margin-bottom:12px}
+.hero #healthInfo{margin-bottom:0!important}
+.grid{max-width:840px;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.grid-item{grid-column:span 2;min-height:112px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.grid-item:nth-child(4){grid-column:2/span 2}
+.grid-item:nth-child(5){grid-column:4/span 2}
+.grid-item .icon{font-size:28px;margin-bottom:5px}
+.grid-item .status{font-size:12px}
+.container{padding:18px 20px 28px}
+.page{min-height:0}
+@media(max-width:600px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .grid-item,.grid-item:nth-child(4),.grid-item:nth-child(5){grid-column:auto;min-height:100px;padding:15px 10px}
+ .grid-item:last-child:nth-child(odd){grid-column:1/-1;max-width:calc(50% - 5px);width:100%;justify-self:center}
+ .hero{padding:20px 8px 14px}
+ .container{padding:14px 12px 24px}
+}
+
 </style>
 </head>
 <body>
@@ -227,6 +254,7 @@ body{background:#f8f9fb;color:#111827}
   <a onclick="showPage('read')" data-page="read">&#11015; Чтение</a>
   <a onclick="showPage('emulate')" data-page="emulate">&#9654; Эмуляция</a>
   <a onclick="showPage('write')" data-page="write">&#9998; Запись</a>
+  <a onclick="showPage('library')" data-page="library">&#9776; Библиотека</a>
   <a onclick="showPage('settings')" data-page="settings">&#9881; Настройки</a>
 </nav>
 
