@@ -57,6 +57,7 @@ static lv_obj_t* write_blank_select_btn = nullptr;
 static lv_obj_t* write_verify_btn = nullptr;
 static lv_obj_t* write_verify_result_label = nullptr;
 static uint8_t write_verify_key_id[IBUTTON_ID_MAX_BYTES];
+static uint8_t write_start_id[IBUTTON_ID_MAX_BYTES] = {0};
 static uint8_t write_verify_key_length = 0;
 
 static lv_timer_t* write_timer = nullptr;
