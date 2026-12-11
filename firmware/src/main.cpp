@@ -132,7 +132,7 @@ int read_battery_percentage() {
 void setup() {
     Serial.begin(115200);
     delay(100);
-    Serial.printf("iButton Key Emulator — firmware %s\\n", IBUTTON_FIRMWARE_VERSION);
+    Serial.printf("iButton Key Emulator — firmware %s\n", IBUTTON_FIRMWARE_VERSION);
     Serial.println("Board: Freenove ESP32-S3 FNK0104B");
 
     // Initialize TFT display.
