@@ -13,7 +13,11 @@ on:
       - "package-lock.json"
       - "tsconfig.json"
       - "eslint.config.mjs"
+      - "README.md"
+      - "docs/**"
+      - "site/**"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/release-firmware.yml"
   pull_request:
     paths:
       - "app/**"
@@ -25,7 +29,11 @@ on:
       - "package-lock.json"
       - "tsconfig.json"
       - "eslint.config.mjs"
+      - "README.md"
+      - "docs/**"
+      - "site/**"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/release-firmware.yml"
   workflow_dispatch:
 
 permissions:
