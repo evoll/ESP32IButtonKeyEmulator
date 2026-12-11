@@ -1,11 +1,16 @@
 import { KeyWriter } from "@/components/key-writer";
+import type { KeyProtocol } from "@/lib/models";
 
 export default async function WritePage({
   searchParams,
 }: {
-  searchParams: Promise<{ id?: string }>;
+  searchParams: Promise<{ id?: string; protocol?: string }>;
 }) {
-  const { id } = await searchParams;
+  const { id, protocol } = await searchParams;
+  const initialProtocol =
+    protocol === "DS1990A" || protocol === "Cyfral" || protocol === "Metakom"
+      ? (protocol as KeyProtocol)
+      : undefined;
 
   return (
     <div className="container mx-auto px-4 py-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -17,7 +22,7 @@ export default async function WritePage({
             iButton. Поддерживаются все три формата: DS1990A, Cyfral и Metakom.
           </p>
         </div>
-        <KeyWriter initialKeyId={id} />
+        <KeyWriter initialKeyId={id} initialProtocol={initialProtocol} />
       </div>
     </div>
   );
