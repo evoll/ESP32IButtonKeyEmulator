@@ -661,7 +661,15 @@ void factorial_init() {
     current_factorial.state = FACTORIAL_IDLE;
     current_factorial.code_length = 0;
     current_factorial.error_msg[0] = '\0';
+#if !defined(FNK0104B_USB_CDC_DIAGNOSTICS)
     pinMode(FACTORIAL_READER_PIN, INPUT_PULLUP);
+#else
+    // FNK0104B uses native USB Serial/JTAG on GPIO19 (USB D-).
+    // FACTORIAL_READER_PIN defaults to GPIO19, so configuring it as a
+    // pulled-up input disconnects the USB CDC diagnostic console.
+    // Keep this optional reader electrically untouched in diagnostic builds.
+    Serial.println("[BOOT] Factorial reader init skipped: GPIO19 is native USB D-");
+#endif
 }
 
 const factorial_result_t* factorial_get_result() {
