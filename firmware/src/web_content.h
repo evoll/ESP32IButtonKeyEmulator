@@ -227,7 +227,43 @@ function toastError(m){toast(m,'error')}
 function toastLoading(m){return toast(m,'loading')}
 function toastDone(id){if(id){id.querySelector('.toast-icon').innerHTML='&#10003;';id.className='toast success';setTimeout(()=>{if(id.parentElement)id.remove()},2000)}}
 
-function setLanguage(lang){uiLanguage=lang==='en'?'en':'ru';localStorage.setItem('ibutton-language',uiLanguage);renderSettings();toastSuccess(uiLanguage==='ru'?'Язык интерфейса сохранён':'Interface language saved');}
+function setLanguage(lang){uiLanguage=lang==='en'?'en':'ru';localStorage.setItem('ibutton-language',uiLanguage);renderSettings();applyWebLanguage();toastSuccess(uiLanguage==='ru'?'Язык интерфейса сохранён':'Interface language saved');}
+
+const WEB_I18N={
+'Главная':'Home','Чтение':'Read','Эмуляция':'Emulate','Запись':'Write','Настройки':'Settings','Библиотека':'Library',
+'Режим эмуляции':'Emulation','Выберите ключ для эмуляции':'Select a key to emulate','Последние считанные ключи':'Recently read keys',
+'Нет недавних ключей':'No recently read keys','Нет последних считанных ключей':'No recently read keys',
+'Считайте ключ на странице чтения, и он появится здесь':'Read a key on the Read page and it will appear here',
+'Перейти к чтению':'Go to Read','Выбрать из библиотеки':'Choose from library','Библиотека ключей':'Key library',
+'Все сохранённые ключи. Ищите по названию, удаляйте или выбирайте ключ для эмуляции.':'All saved keys. Search by name, delete or select a key to emulate.',
+'Библиотека пуста':'Library is empty','Сохраните ключ после чтения, и он появится здесь':'Save a key after reading and it will appear here',
+'Поиск по названию...':'Search by name...','Запись iButton-ключа':'Write iButton key','Введите ID ключа для записи':'Enter the key ID to write',
+'Введите ID считанного ключа вручную или используйте ID со страницы чтения.':'Enter a read key ID manually or use the ID from the Read page.',
+'Поддерживаются форматы DS1990A, Cyfral и Metakom.':'DS1990A, Cyfral and Metakom formats are supported.',
+'Тип болванки':'Blank type','Записать на таблетку':'Write to key','Сохранить':'Save','На запись':'Write',
+'Ожидание ключа...':'Waiting for key...','Поднесите ключ к считывателю DS9092':'Place a key on the DS9092 reader',
+'Сначала считайте ключ':'Read a key first','Ключ готов к записи':'Key ready to write','Ключ из библиотеки':'Key from library',
+'Вставьте чистую таблетку в DS9092':'Insert a blank key into DS9092','Или выберите ключ из библиотеки':'Or choose a key from the library',
+'Настройки':'Settings','Управляйте отображением элементов интерфейса':'Customize interface elements',
+'Язык интерфейса':'Interface language','Индикатор батареи':'Battery indicator','Строка поиска':'Search field',
+'Экранная клавиатура':'On-screen keyboard','Показывать заряд в верхней панели':'Show battery level in the top bar',
+'Показывать поиск в модальных окнах':'Show search in library dialogs','Показывать виртуальную клавиатуру':'Show the virtual keyboard',
+'Показать заряд батареи':'Show battery level','Загрузка библиотеки...':'Loading library...','Загрузка последних ключей...':'Loading recent keys...',
+'Загрузка...':'Loading...','Ошибка загрузки':'Loading error','Повторить':'Retry','Удалить':'Delete','Выбрать':'Select',
+'Отмена':'Cancel','Закрыть':'Close','Подтвердить':'Confirm','Ключ':'Key','Протокол':'Protocol','ID ключа':'Key ID',
+'Считать ключ':'Read key','Остановить':'Stop','Активна':'Active','Не активна':'Inactive','Подключено':'Connected','Нет подключения':'Disconnected'
+};
+function applyWebLanguage(root=document.body){
+ const en=uiLanguage==='en';document.documentElement.lang=en?'en':'ru';
+ const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+ while((n=walk.nextNode())){const raw=n.nodeValue;const trimmed=raw.trim();if(WEB_I18N[trimmed])n.nodeValue=raw.replace(trimmed,WEB_I18N[trimmed]);}
+ root.querySelectorAll('input[placeholder],textarea[placeholder],button[title],[aria-label]').forEach(el=>{
+  for(const a of ['placeholder','title','aria-label']){const v=el.getAttribute(a);if(v&&WEB_I18N[v])el.setAttribute(a,WEB_I18N[v]);}
+ });
+}
+const webLanguageObserver=new MutationObserver(records=>{if(uiLanguage==='en')for(const r of records){if(r.type==='childList')r.addedNodes.forEach(n=>{if(n.nodeType===Node.ELEMENT_NODE)applyWebLanguage(n);else if(n.nodeType===Node.TEXT_NODE&&WEB_I18N[n.nodeValue.trim()])n.nodeValue=WEB_I18N[n.nodeValue.trim()];});}});
+webLanguageObserver.observe(document.body,{childList:true,subtree:true});
+
 function toggleNav(){document.getElementById('mainNav').classList.toggle('closed')}
 
 function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('active'));const page=document.getElementById('page-'+name);if(page){page.classList.add('active');document.querySelector(`.nav a[data-page="${name}"]`)?.classList.add('active')}state.currentPage=name;if(name==='home')renderHome();else if(name==='read')renderRead();else if(name==='emulate')renderEmulate();else if(name==='write')renderWrite();else if(name==='library')renderLibrary();else if(name==='settings')renderSettings();document.getElementById('mainNav').classList.add('closed')}
@@ -671,6 +707,8 @@ applySettings();
 updateBattery();
 setInterval(updateBattery, 10000);
 initKeyboard();
+
+setTimeout(()=>{if(uiLanguage==='en')applyWebLanguage();},0);
 </script>
 </body>
 </html>
