@@ -1,4 +1,4 @@
-name: Firmware Release & GitHub Pages
+name: Build and publish firmware release
 
 on:
   push:

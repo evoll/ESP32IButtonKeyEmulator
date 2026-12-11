@@ -48,7 +48,7 @@ static bool decode_hex(const String& hex,uint8_t len,uint8_t* out) {
 static void bytes_to_hex(const uint8_t* id,uint8_t len,char* out) {
     char* p=out;
     for(uint8_t i=0;i<len;++i){snprintf(p,3,"%02X",id[i]);p+=2;}
-    *p='\\0';
+    *p='\0';
 }
 static bool write_header(File& f) {
     static const char header[]="index;name;protocol;id_hex;id_length;timestamp\n";
@@ -90,7 +90,7 @@ static int load_unlocked(key_storage_entry_t* entries,int max_entries) {
         uint8_t expected=0;
         if(!protocol_length(e.protocol,&expected)||expected!=e.id_length||
            !decode_hex(idhex,e.id_length,e.id))continue;
-        memcpy(e.name,name.c_str(),name.length());e.name[name.length()]='\\0';
+        memcpy(e.name,name.c_str(),name.length());e.name[name.length()]='\0';
         entries[count++]=e;
     }
     f.close();return count;

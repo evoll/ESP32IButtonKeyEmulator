@@ -15,9 +15,8 @@ on:
       - "eslint.config.mjs"
       - "README.md"
       - "docs/**"
-      - "site/**"
       - ".github/workflows/ci.yml"
-      - ".github/workflows/release-firmware.yml"
+      - ".github/workflows/firmware-release.yml"
       - ".github/workflows/publish-pages.yml"
   pull_request:
     paths:
@@ -32,7 +31,6 @@ on:
       - "eslint.config.mjs"
       - "README.md"
       - "docs/**"
-      - "site/**"
       - ".github/workflows/ci.yml"
       - ".github/workflows/release-firmware.yml"
   workflow_dispatch:

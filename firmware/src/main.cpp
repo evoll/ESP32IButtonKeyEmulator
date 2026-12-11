@@ -302,7 +302,9 @@ void loop() {
     writer_update();
 
     // Sample all supported iButton protocols for UI and the HTTP API.
-    ibutton_update();
+    if (!writer_is_busy()) {
+        ibutton_update();
+    }
 
     // Run emulation task when emulation is active
     emu_task();
