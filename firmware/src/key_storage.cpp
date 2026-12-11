@@ -1,6 +1,7 @@
 #include "key_storage.h"
 
 #include <Arduino.h>
+#include <string.h>
 #include <SD.h>
 #include <SPI.h>
 
@@ -112,7 +113,13 @@ static void timestamp_to_date(uint32_t ts, char* out, size_t out_size) {
 }
 
 bool key_storage_save(const char* name, key_protocol_t protocol, const uint8_t* id, uint8_t id_length) {
-    if (!sd_available) return false;
+    if (!sd_available || name == nullptr || id == nullptr ||
+        name[0] == '\0' || strlen(name) >= KEY_STORAGE_MAX_NAME ||
+        id_length == 0 || id_length > IBUTTON_ID_MAX_BYTES ||
+        strchr(name, ';') != nullptr || strchr(name, '\n') != nullptr ||
+        strchr(name, '\r') != nullptr) {
+        return false;
+    }
 
     uint32_t idx = key_storage_next_index();
     char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
