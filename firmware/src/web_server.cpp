@@ -224,19 +224,31 @@ static void handle_keys_post(AsyncWebServerRequest* request) {
         return;
     }
 
+    if (key_id.length() == 0 || key_id.length() > IBUTTON_ID_MAX_BYTES * 2 ||
+        (key_id.length() % 2) != 0) {
+        send_json(request, 400, "{\"error\":\"Некорректная длина ID\"}");
+        return;
+    }
+
     uint8_t id_bytes[IBUTTON_ID_MAX_BYTES] = {0};
     uint8_t id_len = 0;
     size_t hex_len = key_id.length();
-    for (size_t i = 0; i < hex_len && i < IBUTTON_ID_MAX_BYTES * 2; i += 2) {
+    for (size_t i = 0; i < hex_len; i += 2) {
         char hi_c = key_id[i];
-        char lo_c = (i + 1 < hex_len) ? key_id[i + 1] : '0';
-        auto hex_val = [](char c) -> uint8_t {
-            if (c >= '0' && c <= '9') return c - '0';
-            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-            return 0;
+        char lo_c = key_id[i + 1];
+        auto hex_val = [](char ch) -> uint8_t {
+            if (ch >= '0' && ch <= '9') return ch - '0';
+            if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
+            if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
+            return 0xFF;
         };
-        id_bytes[id_len++] = (hex_val(hi_c) << 4) | hex_val(lo_c);
+        uint8_t hi = hex_val(hi_c);
+        uint8_t lo = hex_val(lo_c);
+        if (hi == 0xFF || lo == 0xFF) {
+            send_json(request, 400, "{\"error\":\"ID содержит не hex-символы\"}");
+            return;
+        }
+        id_bytes[id_len++] = (hi << 4) | lo;
     }
 
     bool ok = key_storage_save(name.c_str(), protocol, id_bytes, id_len);
