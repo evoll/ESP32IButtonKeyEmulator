@@ -690,7 +690,7 @@ void web_server_init() {
     const bool ap_ok = WiFi.softAP(AP_SSID, AP_PASS, 1, false, 4);
     IPAddress actual_ip = WiFi.softAPIP();
     snprintf(wifi_ip, sizeof(wifi_ip), "%d.%d.%d.%d", actual_ip[0], actual_ip[1], actual_ip[2], actual_ip[3]);
-    Serial.printf("[WEB] AP start %s: SSID=%s IP=%s channel=1 clients=%u heap=%u largest=%u\\n",
+    Serial.printf("[WEB] AP start %s: SSID=%s IP=%s channel=1 clients=%u heap=%u largest=%u\n",
         ap_ok ? "OK" : "FAILED", AP_SSID, wifi_ip, (unsigned)WiFi.softAPgetStationNum(),
         (unsigned)ESP.getFreeHeap(), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
 
@@ -767,7 +767,7 @@ void web_server_init() {
     server_started = true;
     last_wifi_health_check_ms = millis();
     last_wifi_diag_ms = millis();
-    Serial.printf("[WEB] HTTP server started on http://%s\\n", wifi_ip);
+    Serial.printf("[WEB] HTTP server started on http://%s\n", wifi_ip);
 }
 
 void web_server_loop() {
@@ -777,14 +777,14 @@ void web_server_loop() {
         const wifi_mode_t mode = WiFi.getMode();
         const bool ap_active = (mode == WIFI_AP || mode == WIFI_AP_STA) && WiFi.softAPIP()[0] != 0;
         if (!ap_active) {
-            Serial.printf("[WEB] AP unavailable (mode=%d); attempting recovery #%lu\\n",
+            Serial.printf("[WEB] AP unavailable (mode=%d); attempting recovery #%lu\n",
                 (int)mode, (unsigned long)(wifi_recovery_count + 1));
             WiFi.mode(WIFI_AP);
             WiFi.setSleep(false);
             WiFi.softAPConfig(IPAddress(192,168,4,1), IPAddress(192,168,4,1), IPAddress(255,255,255,0));
             if (WiFi.softAP(AP_SSID, AP_PASS, 1, false, 4)) {
                 ++wifi_recovery_count;
-                Serial.printf("[WEB] AP recovered at http://%s\\n", WiFi.softAPIP().toString().c_str());
+                Serial.printf("[WEB] AP recovered at http://%s\n", WiFi.softAPIP().toString().c_str());
             } else {
                 Serial.println("[WEB] AP recovery failed");
             }
@@ -797,7 +797,7 @@ void web_server_loop() {
     }
     if (now - last_wifi_diag_ms >= 30000) {
         last_wifi_diag_ms = now;
-        Serial.printf("[WEB] health: mode=%d ap_clients=%u heap=%u min_heap=%u largest_block=%u psram=%u recoveries=%lu\\n",
+        Serial.printf("[WEB] health: mode=%d ap_clients=%u heap=%u min_heap=%u largest_block=%u psram=%u recoveries=%lu\n",
             (int)WiFi.getMode(), (unsigned)WiFi.softAPgetStationNum(),
             (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(),
             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT),
