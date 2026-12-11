@@ -111,23 +111,22 @@ static const unsigned long RST_WAKE_IGNORE_MS = 1000;
 
 // Shared battery percentage reader
 int read_battery_percentage() {
-    const int num_samples = 8;
-    uint32_t sum = 0;
-    for (int i = 0; i < num_samples; i++) {
-        sum += analogRead(BATTERY_PIN);
+    // Freenove's FNK0104B example reads calibrated millivolts on GPIO9
+    // and multiplies by 2 for the on-board battery divider.
+    constexpr int NUM_SAMPLES = 8;
+    uint32_t sum_pin_mv = 0;
+    for (int i = 0; i < NUM_SAMPLES; ++i) {
+        sum_pin_mv += static_cast<uint32_t>(analogReadMilliVolts(BATTERY_PIN));
         delay(1);
     }
-    int adc_value = sum / num_samples;
 
-    // Map ADC (12-bit, ~3.3V ref) to LiPo percentage
-    // Voltage divider ~1/2 on FNK0104B: 4.2V → ADC~2600, 3.3V → ADC~2000
-    int percentage = map(adc_value, 2000, 2600, 0, 100);
-    percentage = constrain(percentage, 0, 100);
+    const uint32_t battery_mv = (sum_pin_mv / NUM_SAMPLES) * 2U;
+    if (battery_mv < 100U) return 0;
 
-    if (adc_value < 100) {
-        percentage = 0;
-    }
-    return percentage;
+    // Approximate Li-ion state-of-charge mapping; voltage-to-capacity is
+    // chemistry/load dependent and is not a calibrated fuel gauge.
+    const int percentage = map(static_cast<long>(battery_mv), 3300L, 4200L, 0L, 100L);
+    return constrain(percentage, 0, 100);
 }
 
 void setup() {
@@ -145,6 +144,9 @@ void setup() {
     tft.setTextColor(TFT_WHITE, TFT_BLACK);
     tft.setTextSize(1);
     tft.drawString("Initializing...", 10, 10, 2);
+
+    // Battery voltage input from the FNK0104B 1:2 divider.
+    pinMode(BATTERY_PIN, INPUT);
 
     // Backlight on
     pinMode(TFT_BL, OUTPUT);

@@ -32,7 +32,7 @@ on:
       - "README.md"
       - "docs/**"
       - ".github/workflows/ci.yml"
-      - ".github/workflows/release-firmware.yml"
+      - ".github/workflows/firmware-release.yml"
   workflow_dispatch:
 
 permissions:

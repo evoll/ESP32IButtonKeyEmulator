@@ -33,7 +33,7 @@ Release-пакетировщик использует esptool==4.9.0 и соби
 
 ## Автоматический выпуск
 
-Workflow .github/workflows/release-firmware.yml запускается при публикации Git-тега v* или вручную через Actions → Firmware Release & GitHub Pages. Он отвечает только за firmware build, упаковку и GitHub Release. Он не развёртывает Pages.
+Workflow .github/workflows/firmware-release.yml запускается при публикации Git-тега v* или вручную через Actions → Build and publish firmware release. Он отвечает только за firmware build, упаковку и GitHub Release. Он не развёртывает Pages.
 
 На теге workflow:
 1. записывает версию тега в firmware/src/firmware_version.h;
@@ -62,7 +62,7 @@ git push origin vX.Y.Z
 
 Используйте фактический номер следующей версии вместо vX.Y.Z. Тег запускает сборку готовой прошивки и создание Release. Событие публикации Release затем запускает независимый Pages workflow.
 
-Для проверки сборки без публикации можно открыть Actions → Firmware Release & GitHub Pages → Run workflow, указать версию и оставить publish_release=false. Будут собраны и приложены к Actions-artifact готовые файлы, но GitHub Release и действующий сайт Pages не изменятся. Чтобы вручную опубликовать Release, установите publish_release=true. После создания Release workflow publish-pages автоматически обновит сайт.
+Для проверки сборки без публикации можно открыть Actions → Build and publish firmware release → Run workflow, указать версию и оставить publish_release=false. Будут собраны и приложены к Actions-artifact готовые файлы, но GitHub Release и действующий сайт Pages не изменятся. Чтобы вручную опубликовать Release, установите publish_release=true. После создания Release workflow publish-pages автоматически обновит сайт.
 
 ## GitHub Pages: первоначальная настройка
 
