@@ -139,7 +139,7 @@ def main() -> int:
         "Target: Freenove ESP32-S3 Display FNK0104B (ESP32-S3, 16MB Flash)\n"
         "This is a merged, complete image. Flash at offset 0x0.\n"
         "Recommended method: the project's GitHub Pages installer (ESP Web Tools).\n"
-        "Manual command (esptool): write-flash 0x0 firmware.bin\n"
+        "Manual command: python -m esptool --chip esp32s3 --port PORT write_flash 0x0 firmware.bin\n"
         f"Size: {merged_size} bytes\n"
         f"SHA-256: {sha256(merged)}\n",
         encoding="utf-8",
