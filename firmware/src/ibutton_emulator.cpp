@@ -12,9 +12,15 @@ void emu_init(int gpio_pin) {
 }
 
 void emu_set_key(const emu_key_t* key) {
-    current_key.protocol = key->protocol;
-    current_key.id_length = key->id_length;
-    memcpy(current_key.id, key->id, key->id_length);
+    if (key == nullptr || key->id_length == 0 ||
+        key->id_length > IBUTTON_ID_MAX_BYTES ||
+        (key->protocol != PROTOCOL_DS1990A &&
+         key->protocol != PROTOCOL_CYFRAL &&
+         key->protocol != PROTOCOL_METAKOM)) {
+        emu_clear_key();
+        return;
+    }
+    current_key = *key;
     has_key = true;
 }
 
@@ -219,8 +225,7 @@ void emu_task() {
 
     if (current_key.protocol == PROTOCOL_DS1990A) {
         if (pin_state == LOW) {
-            emu_pull_low();
-            delayMicroseconds(5);
+            // The master owns the bus during the reset pulse; only observe it here.
             emulate_ds1990a();
         }
     } else if (current_key.protocol == PROTOCOL_CYFRAL) {
