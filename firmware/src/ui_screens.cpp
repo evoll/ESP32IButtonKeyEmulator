@@ -2286,6 +2286,20 @@ void ui_init() {
 }
 
 void ui_show_screen(screen_id_t screen) {
+    if (screen == SCREEN_READ && current_screen != SCREEN_READ) {
+        key_ever_detected = false;
+        last_key_seen_ms = 0;
+        if (read_status_label != nullptr) {
+            lv_label_set_text(read_status_label, "Ожидание ключа...");
+            lv_obj_set_style_text_color(read_status_label, lv_color_hex(0x1565C0), 0);
+        }
+        if (read_protocol_label != nullptr) lv_label_set_text(read_protocol_label, "");
+        if (read_id_label != nullptr) lv_label_set_text(read_id_label, "");
+        if (read_hint_label != nullptr) lv_label_set_text(read_hint_label, "Поднесите ключ к считывателю DS9092");
+        if (read_save_btn != nullptr) lv_obj_add_flag(read_save_btn, LV_OBJ_FLAG_HIDDEN);
+        if (read_write_btn != nullptr) lv_obj_add_flag(read_write_btn, LV_OBJ_FLAG_HIDDEN);
+    }
+
     // Drop focus on the outgoing screen before (re)creating targets
     focus_clear_highlight();
     focus_count = 0;
