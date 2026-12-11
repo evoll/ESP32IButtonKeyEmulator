@@ -281,6 +281,7 @@ static lv_obj_t* ui_create_keyboard(lv_obj_t* parent, lv_obj_t* textarea) {
 static bool settings_battery = true;
 static bool settings_search = true;
 static bool settings_keyboard = true;
+static bool settings_language_en = false;
 
 static lv_obj_t* settings_screen = nullptr;
 
@@ -288,6 +289,7 @@ static const char* SETTINGS_NAMESPACE = "ibutton_stng";
 static const char* SETTINGS_KEY_BATTERY = "battery";
 static const char* SETTINGS_KEY_SEARCH = "search";
 static const char* SETTINGS_KEY_KEYBOARD = "keyboard";
+static const char* SETTINGS_KEY_LANGUAGE = "language";
 
 static void load_settings() {
     Preferences prefs;
@@ -295,6 +297,7 @@ static void load_settings() {
     settings_battery = prefs.getBool(SETTINGS_KEY_BATTERY, true);
     settings_search = prefs.getBool(SETTINGS_KEY_SEARCH, true);
     settings_keyboard = prefs.getBool(SETTINGS_KEY_KEYBOARD, true);
+    settings_language_en = prefs.getBool(SETTINGS_KEY_LANGUAGE, false);
     prefs.end();
 }
 
@@ -304,6 +307,7 @@ static void save_settings() {
     prefs.putBool(SETTINGS_KEY_BATTERY, settings_battery);
     prefs.putBool(SETTINGS_KEY_SEARCH, settings_search);
     prefs.putBool(SETTINGS_KEY_KEYBOARD, settings_keyboard);
+    prefs.putBool(SETTINGS_KEY_LANGUAGE, settings_language_en);
     prefs.end();
 }
 
@@ -2088,6 +2092,15 @@ void ui_create_blank_select_screen() {
 
 // ─── Settings screen ──────────────────────────────────────────────
 
+static void settings_language_changed(lv_event_t* e) {
+    lv_obj_t* dd = (lv_obj_t*)lv_event_get_target(e);
+    settings_language_en = (lv_dropdown_get_selected(dd) == 1);
+    save_settings();
+    // Rebuild the current screen immediately so the language selection is retained.
+    ui_create_settings_screen();
+    lv_scr_load(settings_screen);
+}
+
 void ui_create_settings_screen() {
     if (settings_screen != nullptr) {
         lv_obj_clean(settings_screen);
@@ -2100,24 +2113,40 @@ void ui_create_settings_screen() {
     (void)back;
 
     lv_obj_t* title = lv_label_create(settings_screen);
-    lv_label_set_text(title, "Настройки");
+    lv_label_set_text(title, settings_language_en ? "Settings" : "Настройки");
     lv_obj_set_style_text_font(title, &ui_font_cyrillic_20, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0x1A237E), 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 8);
 
-    create_settings_toggle_row(settings_screen,
-        "Индикатор батареи", "Показывать уровень заряда на всех экранах",
-        settings_battery, 0, 50);
+    lv_obj_t* language_label = lv_label_create(settings_screen);
+    lv_label_set_text(language_label, settings_language_en ? "Interface language" : "Язык интерфейса");
+    lv_obj_set_style_text_font(language_label, &ui_font_cyrillic_14, 0);
+    lv_obj_align(language_label, LV_ALIGN_TOP_LEFT, 12, 48);
+
+    lv_obj_t* language_dropdown = lv_dropdown_create(settings_screen);
+    lv_dropdown_set_options(language_dropdown, "Русский\nEnglish");
+    lv_dropdown_set_selected(language_dropdown, settings_language_en ? 1 : 0);
+    lv_obj_set_size(language_dropdown, 110, 34);
+    lv_obj_align(language_dropdown, LV_ALIGN_TOP_RIGHT, -12, 43);
+    lv_obj_add_event_cb(language_dropdown, settings_language_changed, LV_EVENT_VALUE_CHANGED, nullptr);
 
     create_settings_toggle_row(settings_screen,
-        "Строка поиска", "Показывать поиск в библиотеке и модальных окнах",
-        settings_search, 1, 105);
+        settings_language_en ? "Battery indicator" : "Индикатор батареи",
+        settings_language_en ? "Show battery level on all screens" : "Показывать уровень заряда на всех экранах",
+        settings_battery, 0, 90);
 
     create_settings_toggle_row(settings_screen,
-        "Экранная клавиатура", "Показывать клавиатуру для ввода текста",
-        settings_keyboard, 2, 160);
+        settings_language_en ? "Search field" : "Строка поиска",
+        settings_language_en ? "Show search in library and dialogs" : "Показывать поиск в библиотеке и модальных окнах",
+        settings_search, 1, 145);
+
+    create_settings_toggle_row(settings_screen,
+        settings_language_en ? "Virtual keyboard" : "Экранная клавиатура",
+        settings_language_en ? "Show the on-screen text keyboard" : "Показывать клавиатуру для ввода текста",
+        settings_keyboard, 2, 200);
 }
 
+// ─── Battery indicator functions ───────────────────────────────────
 // ─── Battery indicator functions ───────────────────────────────────
 
 static void battery_timer_cb(lv_timer_t* timer) {
