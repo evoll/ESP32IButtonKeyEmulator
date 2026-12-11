@@ -4,6 +4,8 @@
 #include <TFT_eSPI.h>
 #include <lvgl.h>
 #include <esp_heap_caps.h>
+#include <esp_system.h>
+#include <esp_attr.h>
 
 #include "FT6336U.h"
 #include "ui_screens.h"
@@ -14,6 +16,17 @@
 #include "web_server.h"
 #include "joystick.h"
 #include "firmware_version.h"
+
+// Retained across software resets to identify the last completed boot stage.
+RTC_NOINIT_ATTR static uint32_t diagnostic_last_stage;
+static void diagnostic_stage(uint32_t stage, const char* name) {
+    diagnostic_last_stage = stage;
+    Serial.printf("[BOOT] STAGE %lu: %s | heap=%u internal=%u psram=%u\\n",
+        (unsigned long)stage, name, (unsigned)ESP.getFreeHeap(),
+        (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+        (unsigned)ESP.getFreePsram());
+    Serial.flush();
+}
 
 // Display dimensions
 static const uint16_t TFT_W = 320;
@@ -137,12 +150,12 @@ void setup() {
     // Initialize TFT display.
     // FNK0104B native panel is 240x320 portrait; rotation 1 gives the
     // 320x240 landscape UI that ui_screens.cpp is laid out for.
-    tft.begin();
+    diagnostic_stage(10, "before TFT begin");\n    tft.begin();\n    diagnostic_stage(11, "after TFT begin");
     tft.setRotation(1);
     tft.fillScreen(TFT_BLACK);
     tft.setTextColor(TFT_WHITE, TFT_BLACK);
     tft.setTextSize(1);
-    tft.drawString("Initializing...", 10, 10, 2);
+    tft.drawString("Initializing...", 10, 10, 2);\n    diagnostic_stage(12, "TFT initialized and splash drawn");
 
     // Battery voltage input from the FNK0104B 1:2 divider.
     pinMode(BATTERY_PIN, INPUT);
@@ -154,7 +167,7 @@ void setup() {
     // Start the FT6336U bus using the pins assigned by the FNK0104B board.
     // The device is optional; failed probing must never block the UI startup.
     Serial.println("Initializing FT6336U touch...");
-    touch_controller.begin();  // Initializes Wire on GPIO16/GPIO15 and resets FT6336U.
+    diagnostic_stage(20, "before touch begin");\n    touch_controller.begin();\n    diagnostic_stage(21, "after touch begin");  // Initializes Wire on GPIO16/GPIO15 and resets FT6336U.
     Wire.setTimeOut(20);       // Apply timeout after Wire.begin() in the driver.
     Wire.beginTransmission(0x38);
     touch_available = (Wire.endTransmission() == 0);
@@ -165,7 +178,7 @@ void setup() {
     }
 
     // Initialize LVGL
-    lv_init();
+    diagnostic_stage(30, "before lv_init");\n    lv_init();\n    diagnostic_stage(31, "after lv_init");
 
     // Allocate display buffer — prefer PSRAM when available, otherwise fall
     // back to internal RAM so the device boots even without working PSRAM.
@@ -173,7 +186,7 @@ void setup() {
     size_t buf_bytes = buf_size * sizeof(lv_color_t);
 
     buf = nullptr;
-    if (psramFound()) {
+    diagnostic_stage(32, "before LVGL buffer allocation");\n    Serial.printf("[BOOT] psramFound=%d\\n", psramFound() ? 1 : 0);\n    if (psramFound()) {
         buf = (lv_color_t*)ps_malloc(buf_bytes);
         if (buf != nullptr) {
             Serial.printf("LVGL buffer: %u bytes in PSRAM\n", (unsigned)buf_bytes);
@@ -199,7 +212,7 @@ void setup() {
         }
     }
 
-    lv_disp_draw_buf_init(&disp_buf, buf, nullptr, buf_size);
+    diagnostic_stage(33, "LVGL buffer allocated");\n    lv_disp_draw_buf_init(&disp_buf, buf, nullptr, buf_size);
 
     // Display driver
     lv_disp_drv_init(&disp_drv);
@@ -207,13 +220,13 @@ void setup() {
     disp_drv.ver_res = TFT_H;
     disp_drv.flush_cb = disp_flush;
     disp_drv.draw_buf = &disp_buf;
-    lv_disp_drv_register(&disp_drv);
+    lv_disp_drv_register(&disp_drv);\n    diagnostic_stage(34, "LVGL display driver registered");
 
     // Touch input driver
     lv_indev_drv_init(&indev_drv);
     indev_drv.type = LV_INDEV_TYPE_POINTER;
     indev_drv.read_cb = touch_read;
-    lv_indev_drv_register(&indev_drv);
+    lv_indev_drv_register(&indev_drv);\n    diagnostic_stage(35, "LVGL input driver registered");
 
     // LVGL tick timer (1ms)
     const esp_timer_create_args_t lv_tick_timer_args = {
@@ -225,18 +238,18 @@ void setup() {
     esp_timer_start_periodic(lv_tick_timer, 1000);
 
     // Initialize UI
-    ui_init();
+    diagnostic_stage(40, "before ui_init");\n    ui_init();\n    diagnostic_stage(41, "after ui_init");
 
     // Initialize key emulator on EMU_PIN
-    emu_init(EMU_PIN);
+    diagnostic_stage(50, "before emu_init");\n    emu_init(EMU_PIN);\n    diagnostic_stage(51, "after emu_init");
     Serial.printf("Emulation output on GPIO %d\n", EMU_PIN);
 
     // Initialize iButton writer
-    writer_init();
+    diagnostic_stage(60, "before writer_init");\n    writer_init();\n    diagnostic_stage(61, "after writer_init");
     Serial.println("iButton writer initialized");
 
     // Initialize SD card key storage
-    if (key_storage_init()) {
+    diagnostic_stage(70, "before SD card init");\n    if (key_storage_init()) {
         Serial.printf("SD card initialized, keys file: " KEY_STORAGE_FILE "\n");
         int key_count = key_storage_count();
         Serial.printf("Keys in library: %d\n", key_count);
@@ -245,7 +258,7 @@ void setup() {
     }
 
     // Initialize 5D Rocker joystick + SET/RST buttons
-    joystick_init();
+    diagnostic_stage(80, "before joystick_init");\n    joystick_init();\n    diagnostic_stage(81, "after joystick_init");
     Serial.println("5D Rocker joystick + SET/RST initialized");
 
     // If we woke from deep sleep via the RST button, ignore its release briefly
@@ -260,9 +273,9 @@ void setup() {
     Serial.printf("Deep sleep wake-up configured on RST button (GPIO %d)\n", RST_BTN_PIN);
 
     // Initialize web server (WiFi AP + HTTP API)
-    web_server_init();
+    diagnostic_stage(90, "before web_server_init");\n    web_server_init();\n    diagnostic_stage(91, "after web_server_init");
 
-    Serial.println("Setup complete — showing main menu");
+    diagnostic_stage(100, "setup complete");\n    diagnostic_last_stage = 0;\n    Serial.println("[BOOT] startup completed; retained stage cleared");\n    Serial.println("Setup complete — showing main menu");
     Serial.printf("DS9092 iButton reader on GPIO %d\n", DS9092_PIN);
 }
 
