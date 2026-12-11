@@ -545,13 +545,20 @@ static lv_obj_t* create_menu_button(lv_obj_t* parent, const char* symbol, const 
 
     lv_obj_t* symbol_label = lv_label_create(btn);
     lv_label_set_text(symbol_label, symbol);
-    lv_obj_set_style_text_font(symbol_label, &ui_font_cyrillic_28, 0);
-    lv_obj_align(symbol_label, LV_ALIGN_TOP_MID, 0, 12);
+    // LVGL built-in Montserrat provides the symbol glyphs; the generated
+    // Noto font is used only for the Russian/English caption below.
+    lv_obj_set_style_text_font(symbol_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_color(symbol_label, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_align(symbol_label, LV_ALIGN_TOP_MID, 0, 10);
 
     lv_obj_t* text_label = lv_label_create(btn);
     lv_label_set_text(text_label, text);
-    lv_obj_set_style_text_font(text_label, &ui_font_cyrillic_18, 0);
-    lv_obj_align(text_label, LV_ALIGN_BOTTOM_MID, 0, -12);
+    lv_obj_set_width(text_label, w - 8);
+    lv_label_set_long_mode(text_label, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_text_font(text_label, &ui_font_cyrillic_16, 0);
+    lv_obj_set_style_text_color(text_label, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_set_style_text_align(text_label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(text_label, LV_ALIGN_BOTTOM_MID, 0, -8);
 
     lv_obj_add_event_cb(btn, handler, LV_EVENT_CLICKED, nullptr);
     return btn;
