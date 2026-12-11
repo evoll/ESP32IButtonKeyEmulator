@@ -33,17 +33,16 @@ Release-пакетировщик использует esptool==4.9.0 и соби
 
 ## Автоматический выпуск
 
-Workflow .github/workflows/release-firmware.yml запускается:
-- при публикации Git-тега v*;
-- вручную через GitHub Actions → Firmware Release & GitHub Pages.
+Workflow .github/workflows/release-firmware.yml запускается при публикации Git-тега v* или вручную через Actions → Firmware Release & GitHub Pages. Он отвечает только за firmware build, упаковку и GitHub Release. Он не развёртывает Pages.
 
 На теге workflow:
 1. записывает версию тега в firmware/src/firmware_version.h;
 2. собирает esp32-s3-dev;
 3. объединяет компоненты в firmware.bin;
 4. проверяет образ и формирует manifest, SHA-256 и ZIP с отдельными компонентами;
-5. создаёт или обновляет GitHub Release;
-6. собирает статический сайт из site/ и обновляет GitHub Pages.
+5. создаёт или обновляет GitHub Release.
+
+Отдельный workflow .github/workflows/publish-pages.yml собирает только статический сайт из site/ и публикует его через GitHub Pages. Он запускается при изменении файлов site/ и при публикации GitHub Release, скачивает firmware.bin и manifest из опубликованного релиза, но не запускает PlatformIO.
 
 Ключевые файлы GitHub Release:
 - firmware.bin — полная прошивка, Flash offset 0x0;
@@ -61,9 +60,9 @@ git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
 
-Используйте фактический номер следующей версии вместо vX.Y.Z. Тег запускает публикацию готовой прошивки и развёртывание сайта.
+Используйте фактический номер следующей версии вместо vX.Y.Z. Тег запускает сборку готовой прошивки и создание Release. Событие публикации Release затем запускает независимый Pages workflow.
 
-Для проверки сборки без публикации можно открыть Actions → Firmware Release & GitHub Pages → Run workflow, указать версию и оставить publish_release=false. Будут собраны и приложены к Actions-artifact готовые файлы, но GitHub Release и действующий сайт Pages не изменятся. Чтобы вручную опубликовать Release и обновить сайт, установите publish_release=true.
+Для проверки сборки без публикации можно открыть Actions → Firmware Release & GitHub Pages → Run workflow, указать версию и оставить publish_release=false. Будут собраны и приложены к Actions-artifact готовые файлы, но GitHub Release и действующий сайт Pages не изменятся. Чтобы вручную опубликовать Release, установите publish_release=true. После создания Release workflow publish-pages автоматически обновит сайт.
 
 ## GitHub Pages: первоначальная настройка
 
@@ -75,7 +74,7 @@ git push origin vX.Y.Z
 
 https://evoll.github.io/ESP32IButtonKeyEmulator/
 
-Workflow содержит upload-pages-artifact и deploy-pages; он не использует Jekyll и публикует готовые статические HTML/CSS/JS-файлы вместе с firmware и manifest.
+Только publish-pages workflow содержит upload-pages-artifact и deploy-pages; он не использует Jekyll и публикует статические HTML/CSS/JS-файлы. Прошивку и manifest он копирует из уже созданного GitHub Release. CI и релизная сборка прошивки не являются частью Pages deployment.
 
 ## Требования к браузеру и USB
 
