@@ -53,5 +53,10 @@ export function deviceFetch(
     targetAddressSpace: "local",
   } as RequestInit & { targetAddressSpace: "local" };
 
-  return fetch(`${baseUrl}${normalizedPath}`, requestInit);
+  return fetch(`${baseUrl}${normalizedPath}`, requestInit).then((response) => {
+    if (response.ok && typeof window !== "undefined") {
+      window.localStorage.setItem("deviceAccessEnabled", "true");
+    }
+    return response;
+  });
 }
