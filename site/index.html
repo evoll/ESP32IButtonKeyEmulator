@@ -168,17 +168,20 @@
       flashButton.innerHTML = 'Прошить устройство <span>→</span>';
       flashButton.hidden = true;
 
-      // Reuse the port selected by the connection step. ESP Web Tools
-      // requests a port internally, so supply the already-authorized port
-      // for that one request and immediately restore the native API.
-      flashButton.addEventListener("click", () => {
+      // Bind directly to ESP Web Tools internal activation. Its connect()
+      // calls navigator.serial.requestPort(); we supply our existing
+      // SerialPort object for this click only, then restore the native API.
+      flashButton.addEventListener("click", (event) => {
         if (!selectedPort) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
           setDeviceStatus(false, "Устройство не подключено", "Сначала подключите плату и выберите USB-порт.");
           return;
         }
 
         const serialApi = navigator.serial;
         const ownDescriptor = Object.getOwnPropertyDescriptor(serialApi, "requestPort");
+        const originalRequestPort = serialApi.requestPort.bind(serialApi);
         let restored = false;
         const restoreRequestPort = () => {
           if (restored) return;
@@ -193,20 +196,23 @@
         try {
           Object.defineProperty(serialApi, "requestPort", {
             configurable: true,
+            writable: true,
             value: async () => {
               restoreRequestPort();
               return selectedPort;
             }
           });
-          // Restore even if the installer activation handler does not run.
-          window.setTimeout(restoreRequestPort, 1000);
+          // Capture-phase listener runs before ESP Web Tools slot handler.
+          // Its requestPort call restores the original API synchronously.
+          window.setTimeout(restoreRequestPort, 1500);
         } catch (error) {
           restoreRequestPort();
-          console.error("Could not reuse the selected serial port:", error);
-          setDeviceStatus(true, "Устройство подключено", "Не удалось передать выбранный порт установщику. Обновите страницу и повторите подключение.");
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          console.error("Could not hand the selected port to ESP Web Tools:", error);
+          setDeviceStatus(true, "Устройство подключено", "Браузер запретил повторное использование выбранного порта. Обновите страницу и повторите подключение.");
         }
-      });
-
+      }, true);
       installer.appendChild(flashButton);
 
       const unsupported = document.createElement("span");
