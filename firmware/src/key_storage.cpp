@@ -132,9 +132,9 @@ bool key_storage_available(){return sd_available;}
 bool key_storage_save(const char* name,key_protocol_t protocol,const uint8_t* id,
                       uint8_t id_length,uint32_t* saved_index) {
     uint8_t expected=0;
-    if(!sd_available||!name||!id||name[0]=='\\0'||strlen(name)>=KEY_STORAGE_MAX_NAME||
-       strchr(name,';')||strchr(name,'\\n')||strchr(name,'\\r')||strchr(name,'"')||
-       strchr(name,'\\\\')||!protocol_length(protocol,&expected)||id_length!=expected)return false;
+    if(!sd_available||!name||!id||name[0]=='\0'||strlen(name)>=KEY_STORAGE_MAX_NAME||
+       strchr(name,';')||strchr(name,'\n')||strchr(name,'\r')||strchr(name,'"')||
+       strchr(name,'\\')||!protocol_length(protocol,&expected)||id_length!=expected)return false;
     if(!lock_storage())return false;
     uint32_t index=next_unlocked();
     if(index==UINT32_MAX){unlock_storage();return false;}
