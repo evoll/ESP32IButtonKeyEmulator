@@ -1559,10 +1559,6 @@ static void write_timer_cb(lv_timer_t* timer) {
 
     if (current_screen != SCREEN_WRITE) return;
 
-    if (writer_is_busy()) {
-        writer_update();
-    }
-
     const write_result_t* wr = writer_get_result();
 
     if (wr->state == WRITE_PROGRAMMING) {
