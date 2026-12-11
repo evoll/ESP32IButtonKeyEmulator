@@ -273,7 +273,7 @@ export function KeyReader() {
                     </Button>
                     <Button
                       variant="outline"
-                      onClick={() => router.push(`/write?id=${keyId}`)}
+                      onClick={() => router.push(`/write?id=${encodeURIComponent(keyId)}&protocol=${protocol}`)}
                     >
                       <Pen className="mr-2 h-4 w-4" />
                       На запись
