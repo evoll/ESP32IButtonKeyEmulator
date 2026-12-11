@@ -13,9 +13,8 @@ FONT_DIR = ROOT / ".font-cache"
 FONT_DIR.mkdir(parents=True, exist_ok=True)
 FONT = FONT_DIR / "NotoSans.ttf"
 FONT_URL = (
-    "https://raw.githubusercontent.com/google/fonts/"
-    "97b86ff6f36da243cc5de16185f9e82eebec2970/"
-    "ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf"
+    "https://raw.githubusercontent.com/notofonts/noto-fonts/main/"
+    "hinted/ttf/NotoSans/NotoSans-Regular.ttf"
 )
 
 if not FONT.exists() or FONT.stat().st_size < 100_000:
@@ -23,13 +22,14 @@ if not FONT.exists() or FONT.stat().st_size < 100_000:
     with urllib.request.urlopen(request, timeout=60) as response:
         FONT.write_bytes(response.read())
 
-glyph_range = "0x20-0x7E,0xA0-0xFF,0x401,0x410-0x44F,0x451"
+glyph_ranges = ("0x20-0x7E", "0xA0-0xFF", "0x401", "0x410-0x44F", "0x451")
 for size in (12, 14, 16, 18, 20, 28):
     output = ROOT / "src" / f"ui_font_cyrillic_{size}.c"
     command = [
         "npx", "--yes", "lv_font_conv@1.5.3", "--font", str(FONT),
     ]
-    command.extend(["--range", glyph_range])
+    for glyph_range in glyph_ranges:
+        command.extend(["--range", glyph_range])
     command.extend([
         "--size", str(size), "--format", "lvgl", "--bpp", "4",
         "--lv-include", "lvgl.h",
