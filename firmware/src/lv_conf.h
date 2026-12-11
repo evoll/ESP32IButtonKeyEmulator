@@ -12,15 +12,4 @@
 #define LV_FONT_MONTSERRAT_20 1
 #define LV_FONT_MONTSERRAT_28 1
 
-/* Enable Cyrillic glyphs for fonts used in the custom virtual keyboard */
-#ifndef LV_FONT_MONTSERRAT_12_CYRILLIC
-#define LV_FONT_MONTSERRAT_12_CYRILLIC 1
-#endif
-#ifndef LV_FONT_MONTSERRAT_14_CYRILLIC
-#define LV_FONT_MONTSERRAT_14_CYRILLIC 1
-#endif
-#ifndef LV_FONT_MONTSERRAT_16_CYRILLIC
-#define LV_FONT_MONTSERRAT_16_CYRILLIC 1
-#endif
-
 #endif /* LV_CONF_H */
