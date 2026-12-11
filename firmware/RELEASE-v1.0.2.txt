@@ -1,0 +1,1 @@
+Release trigger: single-app/no-OTA partition layout and versioned FNK0104B firmware image filename.
