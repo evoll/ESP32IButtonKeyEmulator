@@ -17,6 +17,7 @@ const char* protocol_to_string(key_protocol_t protocol) {
 }
 
 static key_read_result_t last_result = { PROTOCOL_UNKNOWN, {0}, 0, false, 0, "" };
+static key_read_result_t current_result = { PROTOCOL_UNKNOWN, {0}, 0, false, 0, "" };
 
 static void format_id(const uint8_t* id, uint8_t len, char* out) {
     char* p = out;
@@ -162,13 +163,20 @@ key_read_result_t ibutton_get_last_result() {
     return last_result;
 }
 
+key_read_result_t ibutton_get_current_result() {
+    return current_result;
+}
+
 void ibutton_update() {
-    key_read_result_t r = read_ibutton();
-    if (r.valid) {
-        last_result = r;
+    current_result = read_ibutton();
+    if (current_result.valid) {
+        last_result = current_result;
     }
 }
+
 void ibutton_clear_last_result() {
     last_result = {};
     last_result.protocol = PROTOCOL_UNKNOWN;
+    current_result = {};
+    current_result.protocol = PROTOCOL_UNKNOWN;
 }
