@@ -19,8 +19,12 @@
 #include "joystick.h"
 #include "firmware_version.h"
 
-// Retained across software resets to identify the last completed boot stage.
+// RTC no-init memory survives software resets. A magic value prevents
+// reporting arbitrary power-on RAM contents as a valid previous boot stage.
+static constexpr uint32_t DIAGNOSTIC_RTC_MAGIC = 0x4942544E; // "IBTN"
+RTC_NOINIT_ATTR static uint32_t diagnostic_rtc_magic;
 RTC_NOINIT_ATTR static uint32_t diagnostic_last_stage;
+
 static void diagnostic_stage(uint32_t stage, const char* name) {
     diagnostic_last_stage = stage;
     Serial.printf("[BOOT] STAGE %lu: %s | heap=%u internal=%u psram=%u\n",
@@ -148,6 +152,17 @@ void setup() {
     delay(100);
     Serial.printf("iButton Key Emulator — firmware %s\n", IBUTTON_FIRMWARE_VERSION);
     Serial.println("Board: Freenove ESP32-S3 FNK0104B");
+
+    const esp_reset_reason_t reset_reason = esp_reset_reason();
+    Serial.printf("[BOOT] reset_reason=%d", static_cast<int>(reset_reason));
+    if (diagnostic_rtc_magic == DIAGNOSTIC_RTC_MAGIC) {
+        Serial.printf(" previous_stage=%lu\n", (unsigned long)diagnostic_last_stage);
+    } else {
+        Serial.println(" previous_stage=unknown (cold boot or RTC diagnostic data unavailable)");
+    }
+    diagnostic_rtc_magic = DIAGNOSTIC_RTC_MAGIC;
+    diagnostic_last_stage = 0;
+    Serial.flush();
 
     // Initialize TFT display.
     // FNK0104B native panel is 240x320 portrait; rotation 1 gives the
@@ -301,8 +316,9 @@ void setup() {
     diagnostic_stage(91, "after web_server_init");
 
     diagnostic_stage(100, "setup complete");
+    // Stage 0 is the explicit marker that setup completed successfully.
     diagnostic_last_stage = 0;
-    Serial.println("[BOOT] startup completed; retained stage cleared");
+    Serial.println("[BOOT] startup completed; retained stage set to 0");
     Serial.println("Setup complete — showing main menu");
     Serial.printf("DS9092 iButton reader on GPIO %d\n", DS9092_PIN);
 }
