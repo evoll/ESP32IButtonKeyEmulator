@@ -1093,6 +1093,8 @@ static void configure_screen_root(lv_obj_t* screen) {
     lv_obj_clear_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
 }
 
+static void configure_screen_root(lv_obj_t* screen);
+
 // ─── Screen creation functions ────────────────────────────────────
 
 void ui_create_main_menu() {
