@@ -349,24 +349,27 @@ body{background:#f8f9fb;color:#111827;font-family:Inter,system-ui,-apple-system,
 #page-read .card:before{content:"Подключите iButton-ключ к контактам 1-Wire — устройство автоматически определит протокол и считает ID. Результат можно сохранить в библиотеку."}
 #page-write .reference-write-card:before{content:"Скопируйте ID считанного ключа на чистую перезаписываемую таблетку iButton."}
 
+
+/* Header hamburger is a persistent Home shortcut; page-link row is intentionally removed. */
+.nav,#mainNav{display:none!important}
+.hamburger{display:inline-flex!important;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:#edf1ff;color:#3868e8;flex:0 0 auto}
+.top-bar{gap:12px}
+#page-home .grid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row!important;align-items:stretch;width:100%;max-width:1480px;margin:0 auto;gap:14px}
+#page-home .grid>.grid-item{width:auto!important;min-width:0!important;max-width:none!important;margin:0!important;float:none!important;grid-column:auto!important}
+@media(max-width:1100px){#page-home .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:680px){#page-home .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:420px){#page-home .grid{grid-template-columns:1fr!important}}
 </style>
 </head>
 <body>
 <div class="top-bar">
-  <button class="hamburger" onclick="toggleNav()" id="hamburgerBtn" aria-label="Открыть меню">&#9776;</button>
+  <button class="hamburger" onclick="showPage(&#39;home&#39;)" id="hamburgerBtn" aria-label="На главную" title="На главную">&#9776;</button>
   <span class="brand-mark" aria-hidden="true">✧</span>
   <h1>iButton Key Emulator</h1>
   <span id="batteryIndicator" class="battery"><span class="battery-icon">&#128267;</span>--%</span>
   <span id="connectionStatus" class="connection-indicator" title="Состояние подключения">&#9679;</span>
 </div>
-<nav class="nav closed" id="mainNav">
-  <a onclick="showPage('home')" class="active" data-page="home">&#127968; Главная</a>
-  <a onclick="showPage('read')" data-page="read">&#11015; Чтение</a>
-  <a onclick="showPage('emulate')" data-page="emulate">&#9654; Эмуляция</a>
-  <a onclick="showPage('write')" data-page="write">&#9998; Запись</a>
-  <a onclick="showPage('library')" data-page="library">&#9776; Библиотека</a>
-  <a onclick="showPage('settings')" data-page="settings">&#9881; Настройки</a>
-</nav>
+
 
 <div class="container">
 <div id="page-home" class="page active"></div>
@@ -432,9 +435,9 @@ function applyWebLanguage(root=document.body){
 }
 const webLanguageObserver=new MutationObserver(records=>{for(const r of records){if(r.type==='childList')r.addedNodes.forEach(n=>{if(n.nodeType===Node.ELEMENT_NODE)applyWebLanguage(n);else if(n.nodeType===Node.TEXT_NODE){const raw=n.nodeValue.trim();if(uiLanguage==='en'&&WEB_I18N[raw])n.nodeValue=n.nodeValue.replace(raw,WEB_I18N[raw]);}});}});
 webLanguageObserver.observe(document.body,{childList:true,subtree:true});
-function toggleNav(){document.getElementById('mainNav').classList.toggle('closed')}
+function toggleNav(){showPage('home')}
 
-function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('active'));const page=document.getElementById('page-'+name);if(page){page.classList.add('active');document.querySelector(`.nav a[data-page="${name}"]`)?.classList.add('active')}state.currentPage=name;if(name==='home')renderHome();else if(name==='read')renderRead();else if(name==='emulate')renderEmulate();else if(name==='write')renderWrite();else if(name==='library')renderLibrary();else if(name==='settings')renderSettings();document.getElementById('mainNav').classList.add('closed')}
+function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const page=document.getElementById('page-'+name);if(page)page.classList.add('active');state.currentPage=name;if(name==='home')renderHome();else if(name==='read')renderRead();else if(name==='emulate')renderEmulate();else if(name==='write')renderWrite();else if(name==='library')renderLibrary();else if(name==='settings')renderSettings();window.scrollTo({top:0,behavior:'instant'})}
 
 // ─── Home ──────────────────────────────────────────────────────────
 function renderHome(){const el=document.getElementById('page-home');const en=uiLanguage==='en';el.innerHTML=`
