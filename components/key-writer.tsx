@@ -244,18 +244,34 @@ export function KeyWriter({
     setVerifying(false);
   }, []);
 
+  const handleLibraryDialogChange = useCallback((open: boolean) => {
+    if (open) {
+      setLoading(true);
+      setSearchQuery("");
+    }
+    setDialogOpen(open);
+  }, []);
+
   useEffect(() => {
     if (!dialogOpen) return;
-    setLoading(true);
-    setSearchQuery("");
+    let active = true;
     deviceFetch("/api/keys")
       .then((res) => {
         if (!res.ok) throw new Error("Ошибка загрузки");
         return res.json();
       })
-      .then((data) => setKeys(data))
-      .catch(() => toast.error("Не удалось загрузить библиотеку ключей"))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (active) setKeys(data);
+      })
+      .catch(() => {
+        if (active) toast.error("Не удалось загрузить библиотеку ключей");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [dialogOpen]);
 
   const filteredKeys = useMemo(
@@ -329,7 +345,7 @@ export function KeyWriter({
                   <Button
                     variant="outline"
                     className="w-full"
-                    onClick={() => setDialogOpen(true)}
+                    onClick={() => handleLibraryDialogChange(true)}
                   >
                     <Library className="mr-2 h-4 w-4" />
                     Выбрать из библиотеки
@@ -368,7 +384,7 @@ export function KeyWriter({
               </div>
             )}
 
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <Dialog open={dialogOpen} onOpenChange={handleLibraryDialogChange}>
               <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                   <DialogTitle>Библиотека ключей</DialogTitle>
