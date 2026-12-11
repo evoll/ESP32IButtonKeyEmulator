@@ -309,6 +309,7 @@ body{background:#f8f9fb;color:#111827;font-family:Inter,system-ui,-apple-system,
 .toast-container{top:72px}
 @media(max-width:1050px){#page-home .grid{grid-template-columns:repeat(3,minmax(0,1fr))}#page-home .grid-item{min-height:220px}}
 @media(max-width:700px){
+ .nav.closed{display:none}
  .top-bar{height:56px;padding:0 12px}.top-bar h1{font-size:16px}
  .nav{top:56px;justify-content:flex-start;padding:7px 8px}
  .nav a{font-size:0;padding:10px 12px;min-width:42px;justify-content:center}
