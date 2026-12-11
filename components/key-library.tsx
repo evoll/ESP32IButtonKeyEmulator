@@ -12,12 +12,14 @@ import {
   Fingerprint,
   Cpu,
   Zap,
+  RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import type { IButtonKey } from "@/lib/models";
+import { deviceFetch } from "@/lib/device-client";
 
 const protocolIcons: Record<string, typeof Fingerprint> = {
   DS1990A: Fingerprint,
@@ -32,7 +34,9 @@ const protocolLabels: Record<string, string> = {
 };
 
 function formatDate(iso: string): string {
+  if (!iso) return "Время неизвестно";
   const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Время неизвестно";
   return d.toLocaleDateString("ru-RU", {
     day: "numeric",
     month: "long",
@@ -47,6 +51,7 @@ export function KeyLibrary({ initialKeys }: { initialKeys: IButtonKey[] }) {
   const [keys, setKeys] = useState<IButtonKey[]>(initialKeys);
   const [search, setSearch] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [loadingDevice, setLoadingDevice] = useState(false);
   const [selectedForEmulation, setSelectedForEmulation] = useState<
     string | null
   >(null);
@@ -62,7 +67,7 @@ export function KeyLibrary({ initialKeys }: { initialKeys: IButtonKey[] }) {
     const toastId = toast.loading("Удаляем ключ...");
 
     try {
-      const res = await fetch(`/api/keys/${id}`, { method: "DELETE" });
+      const res = await deviceFetch(`/api/keys/${encodeURIComponent(id)}`, { method: "DELETE" });
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || "Ошибка удаления");
@@ -76,6 +81,25 @@ export function KeyLibrary({ initialKeys }: { initialKeys: IButtonKey[] }) {
       );
     } finally {
       setDeleting(null);
+    }
+  }, []);
+
+  const handleLoadFromDevice = useCallback(async () => {
+    setLoadingDevice(true);
+    try {
+      const response = await deviceFetch("/api/keys");
+      if (!response.ok) throw new Error("Не удалось загрузить библиотеку ESP32");
+      const data = (await response.json()) as IButtonKey[];
+      setKeys(data);
+      toast.success("Загружено ключей с ESP32: " + data.length);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Проверьте подключение к ESP32 и разрешение локальной сети."
+      );
+    } finally {
+      setLoadingDevice(false);
     }
   }, []);
 
@@ -104,6 +128,10 @@ export function KeyLibrary({ initialKeys }: { initialKeys: IButtonKey[] }) {
         <p className="text-sm text-muted-foreground">
           Сохраните ключ после чтения, и он появится здесь
         </p>
+        <Button onClick={handleLoadFromDevice} disabled={loadingDevice}>
+          <RefreshCw className="mr-2 h-4 w-4" />
+          {loadingDevice ? "Загрузка..." : "Загрузить с ESP32"}
+        </Button>
         <a href="/read">
           <Button variant="outline">Перейти к чтению</Button>
         </a>
@@ -113,6 +141,12 @@ export function KeyLibrary({ initialKeys }: { initialKeys: IButtonKey[] }) {
 
   return (
     <div className="space-y-6">
+      <div className="flex justify-end">
+        <Button variant="outline" onClick={handleLoadFromDevice} disabled={loadingDevice}>
+          <RefreshCw className="mr-2 h-4 w-4" />
+          {loadingDevice ? "Загрузка..." : "Обновить с ESP32"}
+        </Button>
+      </div>
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
