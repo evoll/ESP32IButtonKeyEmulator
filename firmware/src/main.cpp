@@ -21,7 +21,7 @@
 RTC_NOINIT_ATTR static uint32_t diagnostic_last_stage;
 static void diagnostic_stage(uint32_t stage, const char* name) {
     diagnostic_last_stage = stage;
-    Serial.printf("[BOOT] STAGE %lu: %s | heap=%u internal=%u psram=%u\\n",
+    Serial.printf("[BOOT] STAGE %lu: %s | heap=%u internal=%u psram=%u\n",
         (unsigned long)stage, name, (unsigned)ESP.getFreeHeap(),
         (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
         (unsigned)ESP.getFreePsram());
@@ -186,7 +186,7 @@ void setup() {
     size_t buf_bytes = buf_size * sizeof(lv_color_t);
 
     buf = nullptr;
-    diagnostic_stage(32, "before LVGL buffer allocation");\n    Serial.printf("[BOOT] psramFound=%d\\n", psramFound() ? 1 : 0);\n    if (psramFound()) {
+    diagnostic_stage(32, "before LVGL buffer allocation");\n    Serial.printf("[BOOT] psramFound=%d\n", psramFound() ? 1 : 0);\n    if (psramFound()) {
         buf = (lv_color_t*)ps_malloc(buf_bytes);
         if (buf != nullptr) {
             Serial.printf("LVGL buffer: %u bytes in PSRAM\n", (unsigned)buf_bytes);
