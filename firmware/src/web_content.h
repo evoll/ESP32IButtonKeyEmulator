@@ -183,6 +183,36 @@ body{background:#f8f9fb;color:#111827}
 .keyboard-key{background:#e8edfb;border:1px solid transparent;border-radius:12px;height:42px;max-width:54px}.keyboard-key.special{background:#e8edfb}.keyboard-key.lang{background:#dce6ff;color:#294fae}
 @media(min-width:700px){#page-emulate .card,#page-write .card,#page-library .card{max-width:760px}.page#page-emulate,.page#page-write{padding-top:8px}}
 @media(max-width:600px){.container{padding:22px 14px 52px}.top-bar{padding:12px 14px}.nav{justify-content:flex-start}.hero{padding:28px 8px}.hero h2{font-size:25px}.card{padding:18px}.settings-item{padding:14px;min-height:78px}}
+
+/* Screenshot-matched page composition */
+.reference-page{max-width:760px;margin:0 auto;padding:10px 0 34px}
+.reference-heading{text-align:center;margin:36px 0 38px}
+.reference-heading h2{font-size:30px;font-weight:700;letter-spacing:-.7px;color:#111827;margin-bottom:8px}
+.reference-heading p{font-size:16px;color:#647493}
+.reference-heading-left{text-align:left;margin:28px 0 0}
+.reference-section-title{font-size:19px;font-weight:650;margin:0 0 18px;color:#172033}
+.reference-section-title span{color:#3868e8;margin-right:4px}
+.reference-panel{min-height:290px;border:1px solid #dfe3eb;border-radius:18px;background:#fff;padding:22px;display:flex;flex-direction:column;justify-content:center}
+.reference-empty,.reference-library-empty{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:240px}
+.reference-empty-icon{width:54px;height:54px;border-radius:50%;background:#e8edfb;color:#596b9b;display:flex;align-items:center;justify-content:center;font-size:27px;margin-bottom:14px}
+.reference-empty h3,.reference-library-empty h3{font-size:16px;font-weight:600;color:#566789;margin-bottom:8px}
+.reference-empty p,.reference-library-empty p{font-size:14px;color:#647493;margin-bottom:14px}
+.reference-divider{display:flex;align-items:center;gap:12px;color:#7180a0;font-size:13px;margin:34px 0 24px}
+.reference-divider:before,.reference-divider:after{content:"";height:1px;background:#d4dced;flex:1}
+.reference-actions{text-align:center}.reference-actions .btn{min-width:250px;min-height:48px}
+.write-page{padding-top:0}.reference-write-card{max-width:724px;margin:0 auto;background:#fff;border:1px solid #dfe3eb;border-radius:18px;padding:28px 42px 32px}
+.reference-card-title{font-size:20px;font-weight:650;margin-bottom:30px}
+.reference-write-hero{text-align:center;margin:0 auto 26px;max-width:490px}
+.reference-write-icon{width:88px;height:88px;border-radius:50%;background:#e9efff;color:#3868e8;font-size:42px;display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+.reference-write-hero h3{font-size:18px;font-weight:550;margin-bottom:18px}.reference-write-hero p{font-size:14px;color:#647493;line-height:1.55}
+.reference-field-label{display:block;font-size:14px;font-weight:550;margin:12px 0 6px}
+.reference-input-row{display:flex;gap:10px}.reference-input-row .input{flex:1}
+.reference-library-empty{min-height:470px;padding:36px}
+.settings-group{display:flex;flex-direction:column;gap:14px;max-width:550px;margin:0 auto}
+.settings-item{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border:1px solid #d7dfef;border-radius:16px;padding:18px 20px;min-height:88px;cursor:pointer}
+.settings-item-info{flex:1}.settings-item-label{font-size:16px;font-weight:550;color:#172033}.settings-item-desc{font-size:14px;color:#68789d;margin-top:3px}
+.toggle{width:36px;height:20px;border-radius:999px;background:#cbd2df;position:relative;flex-shrink:0}.toggle.active{background:#3868e8}.toggle-knob{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform .15s}.toggle.active .toggle-knob{transform:translateX(16px)}
+@media(max-width:600px){.reference-page{padding:0 4px 28px}.reference-heading{margin:24px 0 28px}.reference-heading h2{font-size:25px}.reference-write-card{padding:22px 18px}.reference-library-empty{min-height:360px}}
 </style>
 </head>
 <body>
@@ -372,22 +402,13 @@ function sendReadToWrite(){const r=state.readResult;if(!r||!r.valid){toastError(
 // ─── Library ────────────────────────────────────────────────────────
 async function renderLibrary(){const el=document.getElementById('page-library');el.innerHTML=`<div class="loading-state"><div class="spinner"></div><p>Загрузка библиотеки...</p></div>`;try{state.keys=await API.get('/keys');renderLibraryList()}catch(e){el.innerHTML=`<div class="card"><div class="empty-state"><div class="icon">&#9776;</div><h3>Ошибка загрузки</h3><p>${e.message}</p><button class="btn btn-primary" onclick="renderLibrary()">Повторить</button></div></div>`}}
 
-function renderLibraryList(){const el=document.getElementById('page-library');const keys=state.keys;if(!keys||keys.length===0){el.innerHTML=`
-<div class="card">
-  <div class="card-title">&#9776; Библиотека ключей</div>
-  <div class="empty-state">
-    <div class="icon">&#9776;</div>
-    <h3>Библиотека пуста</h3>
-    <p>Сохраните ключ после чтения, и он появится здесь</p>
-    <button class="btn btn-outline" onclick="showPage('read')">Перейти к чтению</button>
-  </div>
-</div>`;return}
-let html=`<div class="card"><div class="card-title">&#9776; Библиотека ключей <span style="font-size:13px;font-weight:400;color:var(--gray-500);margin-left:auto">${keys.length} ключей</span></div>
-<div class="input-wrap search-field" style="margin-bottom:12px"><input class="input" id="libSearch" placeholder="Поиск по названию..." oninput="filterLibrary()"></div>
-<div id="libList">`;
-keys.forEach((k,i)=>{html+=keyRowHtml(k,i)})
-html+=`</div></div>`;el.innerHTML=html}
-
+function renderLibraryList(){const el=document.getElementById('page-library');const keys=state.keys;const en=uiLanguage==='en';if(!keys||keys.length===0){el.innerHTML=`
+<section class="reference-page library-page"><header class="reference-heading reference-heading-left"><h2>${en?'Key library':'Библиотека ключей'}</h2><p>${en?'All saved keys. Search by name, delete or select a key for emulation.':'Все сохранённые ключи. Ищите по названию, удаляйте или выбирайте ключ для эмуляции.'}</p></header>
+<div class="reference-library-empty"><div class="reference-empty-icon">▤</div><h3>${en?'Library is empty':'Библиотека пуста'}</h3><p>${en?'Save a key after reading and it will appear here':'Сохраните ключ после чтения, и он появится здесь'}</p><button class="btn btn-outline" onclick="showPage('read')">${en?'Go to Read':'Перейти к чтению'}</button></div></section>`;return}
+let html=`<section class="reference-page library-page"><header class="reference-heading reference-heading-left"><h2>${en?'Key library':'Библиотека ключей'}</h2><p>${en?'All saved keys. Search by name, delete or select a key for emulation.':'Все сохранённые ключи. Ищите по названию, удаляйте или выбирайте ключ для эмуляции.'}</p></header>
+<div class="card"><div class="card-title">▤ ${en?'Key library':'Библиотека ключей'} <span style="font-size:13px;font-weight:400;color:var(--gray-500);margin-left:auto">${keys.length}</span></div>
+<div class="input-wrap search-field" style="margin-bottom:12px"><input class="input" id="libSearch" placeholder="${en?'Search by name...':'Поиск по названию...'}" oninput="filterLibrary()"></div><div id="libList">`;
+keys.forEach((k,i)=>{html+=keyRowHtml(k,i)});html+=`</div></div></section>`;el.innerHTML=html}
 function keyRowHtml(k,i){const protoLabel={DS1990A:'DS1990A (Dallas)',Cyfral:'Cyfral (DC)',Metakom:'Metakom (TM)'}[k.protocol]||k.protocol;const iconHtml=protocolIcon(k.protocol);const date=k.createdAt?new Date(k.createdAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';return`<div class="key-row" data-idx="${i}" data-name="${(k.name||'').toLowerCase()}">
 <div class="key-row-info">
   <div class="key-row-name">${iconHtml} ${k.name||'Без названия'}</div>
@@ -411,12 +432,15 @@ function libraryWriteKey(idx){const keys=state.keys;if(!keys||!keys[idx])return;
 // ─── Emulate ──────────────────────────────────────────────────────
 async function renderEmulate(){const el=document.getElementById('page-emulate');if(state.emulatedKey){renderEmulateActive();return}el.innerHTML=`<div class="loading-state"><div class="spinner"></div><p>Загрузка последних ключей...</p></div>`;try{state.recentKeys=await API.get('/keys/recent');renderEmulateRecent()}catch(e){el.innerHTML=`<div class="card"><div class="card-title">&#9654; Режим эмуляции</div><div class="loading-state"><p style="font-size:17px;font-weight:500;color:var(--error)">Ошибка загрузки</p><p style="font-size:14px;color:var(--gray-500);margin-bottom:16px">${e.message}</p><button class="btn btn-primary" onclick="showPage('emulate')">&#8635; Повторить</button></div></div>`}}
 
-function renderEmulateRecent(){const el=document.getElementById('page-emulate');let html=`<div class="card"><div class="card-title">&#9654; Режим эмуляции</div>
-<p style="font-size:14px;color:var(--gray-500);margin-bottom:12px">Последние считанные ключи</p>
-<div id="emuKeyList">`;if(state.recentKeys&&state.recentKeys.length>0){state.recentKeys.forEach((k,i)=>{html+=emuRecentKeyRowHtml(k,i)})}else{html+=`<div class="empty-state"><div class="icon">&#9776;</div><h3>Нет недавних ключей</h3><p>Считайте ключ через экран чтения</p><button class="btn btn-outline" onclick="showPage('read')">Перейти к чтению</button></div>`}html+=`</div>
-<button class="btn btn-outline btn-full" style="margin-top:12px" onclick="showEmulateLibraryModal()">&#9776; Выбрать из библиотеки</button>
-</div>`;el.innerHTML=html}
-
+function renderEmulateRecent(){const el=document.getElementById('page-emulate');let html=`
+<section class="reference-page emulate-page">
+<header class="reference-heading"><h2>${uiLanguage==='en'?'Emulation':'Эмуляция'}</h2><p>${uiLanguage==='en'?'Select a key to emulate on the 1-Wire contacts':'Выберите ключ для эмуляции на контактах 1-Wire'}</p></header>
+<h3 class="reference-section-title"><span>◉</span> ${uiLanguage==='en'?'Recently read keys':'Последние считанные'}</h3>
+<div class="reference-panel" id="emuKeyList">`;
+if(state.recentKeys&&state.recentKeys.length>0){state.recentKeys.forEach((k,i)=>{html+=emuRecentKeyRowHtml(k,i)})}
+else{html+=`<div class="reference-empty"><div class="reference-empty-icon">◎</div><h3>${uiLanguage==='en'?'No recently read keys':'Нет последних считанных ключей'}</h3><p>${uiLanguage==='en'?'Read a key on the Read page and it will appear here':'Считайте ключ на странице чтения, и он появится здесь'}</p><button class="btn btn-outline" onclick="showPage('read')">${uiLanguage==='en'?'Go to Read':'Перейти к чтению'}</button></div>`}
+html+=`</div><div class="reference-divider"><span>${uiLanguage==='en'?'OR':'ИЛИ'}</span></div>
+<div class="reference-actions"><button class="btn btn-outline" onclick="showEmulateLibraryModal()">▤ ${uiLanguage==='en'?'Choose from library':'Выбрать из библиотеки'}</button></div></section>`;el.innerHTML=html;}
 function emuRecentKeyRowHtml(k,i){const protoLabel={DS1990A:'DS1990A',Cyfral:'Cyfral',Metakom:'Metakom'}[k.protocol]||k.protocol;return`<div class="key-row" onclick="emulateRecentKey(${i})" style="cursor:pointer">
 <div class="key-row-info">
   <div class="key-row-name">${protocolIcon(k.protocol)} ${k.name||'Без названия'}</div>
@@ -463,25 +487,18 @@ async function startEmulationApi(k){try{await API.post('/emulate',{protocol:k.pr
 async function stopEmulation(){const lid=toastLoading('Останавливаем эмуляцию...');try{await API.del('/emulate');state.emulationActive=false;state.emulatedKey=null;toastDone(lid);toastSuccess('Эмуляция остановлена');renderEmulate()}catch(e){toastError(e.message)}}
 
 // ─── Write ──────────────────────────────────────────────────────────
-async function renderWrite(){const el=document.getElementById('page-write');try{state.blankTypes=await API.get('/write/types')}catch(e){state.blankTypes=[]}let blankOptions='';const selected=state.selectedBlank||'';state.blankTypes.forEach(b=>{blankOptions+=`<option value="${b.id}" ${b.id===selected?'selected':''}>${b.name} (${b.protocol})</option>`});el.innerHTML=`
-<div class="card">
-  <div class="card-title">&#9998; Запись iButton-ключа</div>
-  <div style="text-align:center;margin-bottom:20px">
-    <div style="width:80px;height:80px;border-radius:50%;background:var(--primary-light);display:inline-flex;align-items:center;justify-content:center;font-size:36px;color:var(--primary);margin-bottom:16px">&#9998;</div>
-    <p style="font-size:17px;font-weight:500">Введите ID ключа для записи</p>
-    <p style="font-size:14px;color:var(--gray-500);margin-bottom:4px">Введите ID считанного ключа вручную или используйте ID со страницы чтения.</p>
-    <p style="font-size:13px;color:var(--gray-500);margin-bottom:20px">Поддерживаются форматы DS1990A, Cyfral и Metakom.</p>
-  </div>
-  <label style="font-size:14px;font-weight:500;display:block;margin-bottom:6px">Тип болванки</label>
-  <div class="input-wrap" style="margin-bottom:12px"><select class="input" id="blankTypeSelect" onchange="onBlankTypeChange()">${blankOptions}</select></div>
-  <label style="font-size:14px;font-weight:500;display:block;margin-bottom:6px">ID ключа</label>
-  <div class="input-wrap"><input class="input" id="writeKeyInput" placeholder="Например: C10000001234AB" style="font-family:monospace;letter-spacing:1px" oninput="onWriteInputChange()"></div>
-  <div id="writeProtocolInfo" style="margin-top:8px;display:none"></div>
-  <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="showLibraryForWrite()">&#9776; Выбрать из библиотеки</button>
-  <button class="btn btn-warning btn-full btn-lg" style="margin-top:8px" onclick="startWrite()" id="writeStartBtn" disabled>&#9998; Записать на таблетку</button>
-</div>
-<div id="writeLibraryModal" style="display:none"></div>`;if(state.writeKeyId||state.writeProtocol){document.getElementById('writeKeyInput').value=state.writeKeyId;onWriteInputChange()}}
-
+async async function renderWrite(){const el=document.getElementById('page-write');try{state.blankTypes=await API.get('/write/types')}catch(e){state.blankTypes=[]}let blankOptions='';const selected=state.selectedBlank||'';state.blankTypes.forEach(b=>{blankOptions+=`<option value="${b.id}" ${b.id===selected?'selected':''}>${b.name} (${b.protocol})</option>`});const en=uiLanguage==='en';el.innerHTML=`
+<section class="reference-page write-page"><div class="reference-write-card">
+<div class="reference-card-title">✎ ${en?'Write iButton key':'Запись iButton-ключа'}</div>
+<div class="reference-write-hero"><div class="reference-write-icon">✎</div><h3>${en?'Enter the key ID to write':'Введите ID ключа для записи'}</h3>
+<p>${en?'Enter the read key ID manually or use the ID from the Read page.':'Введите ID считанного ключа вручную или используйте ID со страницы чтения.'}<br>${en?'Supported formats: DS1990A, Cyfral and Metakom.':'Поддерживаются форматы DS1990A, Cyfral и Metakom.'}</p></div>
+<label class="reference-field-label">${en?'Blank type':'Тип болванки'}</label><select class="input" id="blankTypeSelect" onchange="onBlankTypeChange()">${blankOptions}</select>
+<label class="reference-field-label">${en?'Key ID':'ID ключа'}</label>
+<div class="reference-input-row"><input class="input" id="writeKeyInput" placeholder="${en?'For example: C10000001234AB':'Например: C10000001234AB'}" style="font-family:monospace;letter-spacing:1px" oninput="onWriteInputChange()"><button class="btn btn-outline btn-icon" type="button" aria-label="${en?'Paste':'Вставить'}" onclick="pasteWriteId()">▣</button></div>
+<div id="writeProtocolInfo" style="margin-top:8px;display:none"></div>
+<button class="btn btn-outline btn-full" style="margin-top:12px" onclick="showLibraryForWrite()">▤ ${en?'Choose from library':'Выбрать из библиотеки'}</button>
+<button class="btn btn-primary btn-full btn-lg" style="margin-top:16px" onclick="startWrite()" id="writeStartBtn" disabled>✎ ${en?'Write to key':'Записать на таблетку'}</button>
+</div></section><div id="writeLibraryModal" style="display:none"></div>`;if(state.writeKeyId||state.writeProtocol){document.getElementById('writeKeyInput').value=state.writeKeyId;onWriteInputChange()}}
 function onBlankTypeChange(){const sel=document.getElementById('blankTypeSelect');state.selectedBlank=sel.value}
 
 function onWriteInputChange(){const input=document.getElementById('writeKeyInput');const val=input.value.replace(/[^0-9A-Fa-f]/g,'').toUpperCase();input.value=val;const info=document.getElementById('writeProtocolInfo');const btn=document.getElementById('writeStartBtn');if(!val){info.style.display='none';btn.disabled=true;return}const detected=detectWriteProtocol(val);if(detected){info.style.display='flex';info.innerHTML='<div class="status-bar info">'+protocolIcon(detected)+' Определён протокол: '+protocolLabel(detected)+' <span class="badge" style="margin-left:auto">'+val.length+' символов</span></div>';state.writeProtocol=detected;state.writeKeyId=val;btn.disabled=false}else{info.style.display='flex';info.innerHTML='<div class="status-bar error">Неизвестный формат. Введите 6 (Cyfral), 8 (Metakom) или 16 (DS1990A) hex-символов.</div>';state.writeProtocol=null;state.writeKeyId='';btn.disabled=true}}
