@@ -77,10 +77,10 @@ jobs:
 
           Ready-to-flash firmware for Freenove ESP32-S3 Display FNK0104B.
 
-          - `firmware.bin` — complete merged image; flash at offset `0x0`.
-          - `manifest.json` — ESP Web Tools installer manifest.
-          - `firmware-parts.zip` — split images for manual recovery and flashing.
-          - `SHA256SUMS` — SHA-256 checksums.
+          - firmware.bin — complete merged image; flash at offset 0x0.
+          - manifest.json — ESP Web Tools installer manifest.
+          - firmware-parts.zip — split images for manual recovery and flashing.
+          - SHA256SUMS — SHA-256 checksums.
 
           Recommended installation: https://evoll.github.io/ESP32IButtonKeyEmulator/
           EOF
@@ -101,7 +101,6 @@ jobs:
           cp dist/firmware.bin dist/manifest.json dist/release.json _site/firmware/
           cp dist/firmware.bin _site/firmware.bin
           cp dist/flash-info.txt dist/SHA256SUMS _site/firmware/
-          touch _site/.nojekyll
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v5.0.0
