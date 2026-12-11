@@ -40,15 +40,18 @@ jobs:
           fi
 
           if [ -n "$RELEASE_TAG" ] && gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            if gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
               --pattern firmware.bin --pattern manifest.json --pattern release.json \
-              --dir _site/firmware
-
-            if [ -s _site/firmware/firmware.bin ] && [ -s _site/firmware/manifest.json ]; then
-              cp _site/firmware/firmware.bin _site/firmware.bin
+              --dir _site/firmware; then
+              if [ -s _site/firmware/firmware.bin ] && [ -s _site/firmware/manifest.json ] && [ -s _site/firmware/release.json ]; then
+                cp _site/firmware/firmware.bin _site/firmware.bin
+              else
+                echo "Release assets are not ready yet; publishing the site without an installer."
+                printf '{"version":null,"image":null}\n' > _site/firmware/release.json
+              fi
             else
-              echo "Release does not contain all required web-installer files" >&2
-              exit 1
+              echo "Release assets are not available yet; publishing the site without an installer."
+              printf '{"version":null,"image":null}\n' > _site/firmware/release.json
             fi
           else
             printf '{"version":null,"image":null}\n' > _site/firmware/release.json
