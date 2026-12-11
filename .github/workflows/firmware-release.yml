@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "firmware/RELEASE-v1.0.2.txt"
+      - "firmware/RELEASE-v1.0.2-refresh.txt"
     tags:
       - "v*"
   workflow_dispatch:
@@ -68,7 +69,7 @@ jobs:
           retention-days: 30
 
       - name: Publish GitHub Release
-        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && hashFiles('firmware/RELEASE-v1.0.2.txt') != '') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (hashFiles('firmware/RELEASE-v1.0.2.txt') != '' || hashFiles('firmware/RELEASE-v1.0.2-refresh.txt') != '')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.2' }}
@@ -96,7 +97,7 @@ jobs:
           fi
 
       - name: Trigger website deployment after firmware assets are published
-        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && hashFiles('firmware/RELEASE-v1.0.2.txt') != '') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (hashFiles('firmware/RELEASE-v1.0.2.txt') != '' || hashFiles('firmware/RELEASE-v1.0.2-refresh.txt') != '')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run publish-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
