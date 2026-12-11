@@ -65,7 +65,6 @@ static lv_timer_t* write_timer = nullptr;
 static key_storage_entry_t write_library_entry;
 static bool write_source_is_library = false;
 static lv_obj_t* write_library_select_btn = nullptr;
-static lv_obj_t* write_library_list = nullptr;
 static lv_obj_t* write_library_list_container = nullptr;
 static lv_obj_t* write_library_search_textarea = nullptr;
 static lv_obj_t* write_library_search_keyboard = nullptr;
@@ -399,20 +398,6 @@ static lv_obj_t* create_back_button(lv_obj_t* parent) {
 
     lv_obj_add_event_cb(btn, back_button_handler, LV_EVENT_CLICKED, nullptr);
     return btn;
-}
-
-static lv_obj_t* create_placeholder_label(lv_obj_t* parent, const char* title, const char* subtitle) {
-    lv_obj_t* title_label = lv_label_create(parent);
-    lv_label_set_text(title_label, title);
-    lv_obj_set_style_text_font(title_label, &lv_font_montserrat_20, 0);
-    lv_obj_align(title_label, LV_ALIGN_CENTER, 0, -30);
-
-    lv_obj_t* sub_label = lv_label_create(parent);
-    lv_label_set_text(sub_label, subtitle);
-    lv_obj_set_style_text_font(sub_label, &lv_font_montserrat_14, 0);
-    lv_obj_align(sub_label, LV_ALIGN_CENTER, 0, 10);
-
-    return title_label;
 }
 
 static lv_obj_t* create_menu_button(lv_obj_t* parent, const char* symbol, const char* text,
@@ -1470,13 +1455,11 @@ void ui_write_start() {
     const uint8_t* id;
     uint8_t id_length;
     key_protocol_t protocol;
-    const char* source_name;
 
     if (write_source_is_library) {
         id = write_library_entry.id;
         id_length = write_library_entry.id_length;
         protocol = write_library_entry.protocol;
-        source_name = write_library_entry.name;
     } else {
         key_read_result_t key = ibutton_get_last_result();
         if (!key.valid) {
@@ -1489,7 +1472,6 @@ void ui_write_start() {
         memcpy(write_start_id, key.id, id_length);
         id = write_start_id;
         protocol = key.protocol;
-        source_name = "считанный ключ";
     }
 
     writer_reset();
@@ -1581,18 +1563,15 @@ static void write_timer_cb(lv_timer_t* timer) {
 
         char buf[80];
         const blank_info_t* binfo = blank_type_get_info(selected_blank);
-        const char* key_id_str = "—";
         if (write_source_is_library) {
             char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
             char* p = id_hex;
             for (uint8_t i = 0; i < write_library_entry.id_length; i++) {
                 p += sprintf(p, "%02X", write_library_entry.id[i]);
             }
-            key_id_str = id_hex;
             snprintf(buf, sizeof(buf), "Болванка: %s, ID: %s",
                      binfo ? binfo->name : "—", id_hex);
         } else if (ibutton_get_last_result().valid) {
-            key_id_str = ibutton_get_last_result().id_str;
             snprintf(buf, sizeof(buf), "Болванка: %s, ID: %s",
                      binfo ? binfo->name : "—",
                      ibutton_get_last_result().id_str);
