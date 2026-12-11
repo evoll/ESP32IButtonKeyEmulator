@@ -948,6 +948,11 @@ void ui_create_main_menu() {
         lv_obj_set_style_bg_color(main_menu_screen, lv_color_hex(0xF5F5F5), 0);
     }
 
+    // The main menu is a fixed 320x240 layout; it must not expose LVGL's
+    // default scroll indicator or become scrollable because of child bounds.
+    lv_obj_set_scrollbar_mode(main_menu_screen, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_clear_flag(main_menu_screen, LV_OBJ_FLAG_SCROLLABLE);
+
     lv_obj_t* title_bar = lv_obj_create(main_menu_screen);
     lv_obj_set_size(title_bar, 320, 40);
     lv_obj_set_pos(title_bar, 0, 0);
@@ -963,9 +968,11 @@ void ui_create_main_menu() {
 
     const int margin = 10;
     const int gap = 8;
-    const int btn_w = (320 - margin * 2 - gap) / 2;
-    const int btn_h = (200 - gap) / 2;
     const int y_start = 46;
+    const int btn_w = (320 - margin * 2 - gap) / 2;
+    // Keep the bottom row inside the display instead of making the screen
+    // vertically scrollable (240px high, 10px bottom margin).
+    const int btn_h = (240 - y_start - margin - gap) / 2;
 
     int x1 = margin;
     int x2 = margin + btn_w + gap;
