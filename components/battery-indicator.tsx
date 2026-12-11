@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Battery, BatteryWarning, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { deviceFetch } from "@/lib/device-client";
 
 interface BatteryData {
   percentage?: number;
@@ -18,10 +19,21 @@ export function BatteryIndicator() {
   useEffect(() => {
     async function fetchBattery() {
       try {
-        const res = await fetch("/api/battery");
+        if (window.localStorage.getItem("deviceAccessEnabled") !== "true") {
+          setData({ isConnected: false, timestamp: new Date().toISOString() });
+          setError(false);
+          return;
+        }
+
+        const res = await deviceFetch("/api/battery");
         if (!res.ok) throw new Error("Failed to fetch");
-        const json: BatteryData = await res.json();
-        setData(json);
+        const json = (await res.json()) as { percentage?: number };
+        setData({
+          percentage: json.percentage,
+          isConnected: typeof json.percentage === "number",
+          isCharging: false,
+          timestamp: new Date().toISOString(),
+        });
         setError(false);
       } catch {
         setError(true);
