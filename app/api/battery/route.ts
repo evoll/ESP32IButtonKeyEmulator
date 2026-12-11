@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  const batteryData = {
-    percentage: Math.floor(Math.random() * 41) + 60,
-    isConnected: true,
-    isCharging: false,
+  // The Next.js server has no verified connection to a specific ESP32 device.
+  // Never synthesize battery readings: the UI treats this response as disconnected.
+  return NextResponse.json({
+    isConnected: false,
     timestamp: new Date().toISOString(),
-  };
-
-  return NextResponse.json(batteryData);
+  });
 }
