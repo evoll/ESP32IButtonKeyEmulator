@@ -799,6 +799,8 @@ void ui_emulate_set_key(const emu_key_t* key) {
     lv_obj_clear_flag(emu_protocol_label, LV_OBJ_FLAG_HIDDEN);
     lv_obj_clear_flag(emu_id_label, LV_OBJ_FLAG_HIDDEN);
 
+    configure_screen_root(emulate_screen);
+
     lv_obj_t* back = create_back_button(emulate_screen);
     (void)back;
 }
@@ -1083,6 +1085,14 @@ static void save_confirm_handler(lv_event_t* e) {
     }
 }
 
+// Top-level LVGL screens are fixed to the 320x240 panel. Scrollable child
+// lists keep their own scrollbars; the screen itself must never scroll.
+static void configure_screen_root(lv_obj_t* screen) {
+    if (screen == nullptr) return;
+    lv_obj_set_scrollbar_mode(screen, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_clear_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
+}
+
 // ─── Screen creation functions ────────────────────────────────────
 
 void ui_create_main_menu() {
@@ -1165,6 +1175,8 @@ void ui_create_read_screen() {
         read_screen = lv_obj_create(nullptr);
         lv_obj_set_style_bg_color(read_screen, lv_color_hex(0xFFFFFF), 0);
     }
+
+    configure_screen_root(read_screen);
 
     lv_obj_t* back = create_back_button(read_screen);
     (void)back;
@@ -1795,6 +1807,8 @@ void ui_create_write_screen() {
         lv_obj_set_style_bg_color(write_screen, lv_color_hex(0xFFFFFF), 0);
     }
 
+    configure_screen_root(write_screen);
+
     lv_obj_t* back = create_back_button(write_screen);
     (void)back;
 
@@ -1836,7 +1850,7 @@ void ui_create_write_screen() {
 
     write_action_btn = lv_btn_create(write_screen);
     lv_obj_set_size(write_action_btn, 180, 44);
-    lv_obj_align(write_action_btn, LV_ALIGN_CENTER, 0, 115);
+    lv_obj_align(write_action_btn, LV_ALIGN_CENTER, 0, 78);
     lv_obj_set_style_bg_color(write_action_btn, lv_color_hex(0xE65100), 0);
     lv_obj_set_style_radius(write_action_btn, 8, 0);
 
@@ -1848,7 +1862,7 @@ void ui_create_write_screen() {
 
     write_verify_btn = lv_btn_create(write_screen);
     lv_obj_set_size(write_verify_btn, 180, 36);
-    lv_obj_align(write_verify_btn, LV_ALIGN_CENTER, 0, 150);
+    lv_obj_align(write_verify_btn, LV_ALIGN_BOTTOM_MID, 0, -6);
     lv_obj_set_style_bg_color(write_verify_btn, lv_color_hex(0x1565C0), 0);
     lv_obj_set_style_radius(write_verify_btn, 8, 0);
     lv_obj_add_flag(write_verify_btn, LV_OBJ_FLAG_HIDDEN);
@@ -1863,7 +1877,7 @@ void ui_create_write_screen() {
     lv_label_set_text(write_verify_result_label, ui_translate(""));
     lv_obj_set_style_text_font(write_verify_result_label, &ui_font_cyrillic_12, 0);
     lv_obj_set_style_text_color(write_verify_result_label, lv_color_hex(0x424242), 0);
-    lv_obj_align(write_verify_result_label, LV_ALIGN_CENTER, 0, 180);
+    lv_obj_align(write_verify_result_label, LV_ALIGN_BOTTOM_MID, 0, -42);
     lv_obj_add_flag(write_verify_result_label, LV_OBJ_FLAG_HIDDEN);
 
     write_blank_label = lv_label_create(write_screen);
@@ -1872,11 +1886,11 @@ void ui_create_write_screen() {
     lv_label_set_text(write_blank_label, blank_buf);
     lv_obj_set_style_text_font(write_blank_label, &ui_font_cyrillic_12, 0);
     lv_obj_set_style_text_color(write_blank_label, lv_color_hex(0x757575), 0);
-    lv_obj_align(write_blank_label, LV_ALIGN_CENTER, 0, 82);
+    lv_obj_align(write_blank_label, LV_ALIGN_CENTER, 0, 16);
 
     write_blank_select_btn = lv_btn_create(write_screen);
     lv_obj_set_size(write_blank_select_btn, 180, 26);
-    lv_obj_align(write_blank_select_btn, LV_ALIGN_CENTER, 0, 82);
+    lv_obj_align(write_blank_select_btn, LV_ALIGN_CENTER, 0, 16);
     lv_obj_set_style_bg_color(write_blank_select_btn, lv_color_hex(0x1565C0), 0);
     lv_obj_set_style_radius(write_blank_select_btn, 6, 0);
     lv_obj_set_style_opa(write_blank_select_btn, LV_OPA_0, 0);
@@ -1930,8 +1944,8 @@ void ui_create_write_screen() {
     }
 
     write_library_select_btn = lv_btn_create(write_screen);
-    lv_obj_set_size(write_library_select_btn, 120, 26);
-    lv_obj_align(write_library_select_btn, LV_ALIGN_CENTER, 0, 55);
+    lv_obj_set_size(write_library_select_btn, 180, 28);
+    lv_obj_align(write_library_select_btn, LV_ALIGN_CENTER, 0, 42);
     lv_obj_set_style_bg_color(write_library_select_btn, lv_color_hex(0x6A1B9A), 0);
     lv_obj_set_style_radius(write_library_select_btn, 6, 0);
 
@@ -1975,6 +1989,8 @@ void ui_create_library_screen() {
         library_screen = lv_obj_create(nullptr);
         lv_obj_set_style_bg_color(library_screen, lv_color_hex(0xFFFFFF), 0);
     }
+
+    configure_screen_root(library_screen);
 
     lv_obj_t* back = create_back_button(library_screen);
     (void)back;
@@ -2037,6 +2053,8 @@ void ui_create_save_key_screen() {
         save_key_screen = lv_obj_create(nullptr);
         lv_obj_set_style_bg_color(save_key_screen, lv_color_hex(0xFFFFFF), 0);
     }
+
+    configure_screen_root(save_key_screen);
 
     lv_obj_t* back = lv_btn_create(save_key_screen);
     lv_obj_set_size(back, 50, 36);
@@ -2127,6 +2145,8 @@ void ui_create_blank_select_screen() {
         lv_obj_set_style_bg_color(blank_select_screen, lv_color_hex(0xFFFFFF), 0);
     }
 
+    configure_screen_root(blank_select_screen);
+
     lv_obj_t* back = create_back_button(blank_select_screen);
     lv_obj_add_event_cb(back, back_button_handler, LV_EVENT_CLICKED, nullptr);
 
@@ -2212,6 +2232,8 @@ void ui_create_settings_screen() {
         lv_obj_set_style_bg_color(settings_screen, lv_color_hex(0xFFFFFF), 0);
     }
 
+    configure_screen_root(settings_screen);
+
     lv_obj_t* back = create_back_button(settings_screen);
     (void)back;
 
@@ -2236,17 +2258,17 @@ void ui_create_settings_screen() {
     create_settings_toggle_row(settings_screen,
         settings_language_en ? "Battery indicator" : "Индикатор батареи",
         settings_language_en ? "Show battery level on all screens" : "Показывать уровень заряда на всех экранах",
-        settings_battery, 0, 90);
+        settings_battery, 0, 82);
 
     create_settings_toggle_row(settings_screen,
         settings_language_en ? "Search field" : "Строка поиска",
         settings_language_en ? "Show search in library and dialogs" : "Показывать поиск в библиотеке и модальных окнах",
-        settings_search, 1, 145);
+        settings_search, 1, 132);
 
     create_settings_toggle_row(settings_screen,
         settings_language_en ? "Virtual keyboard" : "Экранная клавиатура",
         settings_language_en ? "Show the on-screen text keyboard" : "Показывать клавиатуру для ввода текста",
-        settings_keyboard, 2, 200);
+        settings_keyboard, 2, 182);
 }
 
 // ─── Battery indicator functions ───────────────────────────────────
