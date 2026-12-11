@@ -2475,7 +2475,7 @@ void ui_init() {
     lv_font_glyph_dsc_t cyrillic_glyph = {};
     const bool latin_font_ok = lv_font_get_glyph_dsc(&ui_font_cyrillic_14, &latin_glyph, 'A', 0);
     const bool cyrillic_font_ok = lv_font_get_glyph_dsc(&ui_font_cyrillic_14, &cyrillic_glyph, 0x0410, 0);
-    Serial.printf("[UI] Font glyph test: Latin=%s Cyrillic=%s\\n",
+    Serial.printf("[UI] Font glyph test: Latin=%s Cyrillic=%s\n",
         latin_font_ok ? "OK" : "MISSING", cyrillic_font_ok ? "OK" : "MISSING");
 
     ui_create_main_menu();
