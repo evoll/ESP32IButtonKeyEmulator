@@ -248,7 +248,8 @@ void setup() {
     Serial.println("5D Rocker joystick + SET/RST initialized");
 
     // If we woke from deep sleep via the RST button, ignore its release briefly
-    if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0) {
+    const uint32_t wakeup_causes = esp_sleep_get_wakeup_causes();
+    if (wakeup_causes & BIT(ESP_SLEEP_WAKEUP_EXT0)) {
         joystick_rst_ignore_until(millis() + RST_WAKE_IGNORE_MS);
         Serial.println("Woke from deep sleep via RST button");
     }
