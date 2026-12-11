@@ -73,8 +73,14 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.x"
+      - name: Setup Node.js for LVGL font converter
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
       - name: Install PlatformIO
         run: python -m pip install --upgrade platformio
+      - name: Generate Latin and Cyrillic LVGL fonts
+        run: python firmware/scripts/generate_fonts.py
       - name: Build firmware
         working-directory: firmware
         run: pio run
