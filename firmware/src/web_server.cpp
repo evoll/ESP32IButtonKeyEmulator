@@ -401,11 +401,9 @@ static void handle_write_post(AsyncWebServerRequest* request) {
     if (protocol_str == "Cyfral") protocol = PROTOCOL_CYFRAL;
     else if (protocol_str == "Metakom") protocol = PROTOCOL_METAKOM;
 
-    blank_type_t blank = BLANK_RW1990;
+    blank_type_t blank = blank_type_for_protocol(protocol);
     if (blank_str.length() > 0) {
         blank = blank_type_from_string(blank_str.c_str());
-    } else {
-        blank = blank_type_for_protocol(protocol);
     }
 
     uint8_t id_bytes[IBUTTON_ID_MAX_BYTES] = {0};
@@ -413,43 +411,66 @@ static void handle_write_post(AsyncWebServerRequest* request) {
     for (size_t i = 0; i < key_id.length() && i < IBUTTON_ID_MAX_BYTES * 2; i += 2) {
         char hi_c = key_id[i];
         char lo_c = (i + 1 < key_id.length()) ? key_id[i + 1] : '0';
-        auto hex_val = [](char c) -> uint8_t {
-            if (c >= '0' && c <= '9') return c - '0';
-            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        auto hex_val = [](char ch) -> uint8_t {
+            if (ch >= '0' && ch <= '9') return ch - '0';
+            if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
+            if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
             return 0;
         };
         id_bytes[id_len++] = (hex_val(hi_c) << 4) | hex_val(lo_c);
     }
 
+    if (id_len == 0) {
+        send_json(request, 400, "{\"error\":\"Пустой ID ключа\"}");
+        return;
+    }
+
     writer_reset();
-    bool started = writer_start_with_blank(id_bytes, id_len, protocol, blank);
-    if (!started) {
+    if (!writer_start_with_blank(id_bytes, id_len, protocol, blank)) {
         send_json(request, 503, "{\"error\":\"Устройство занято\"}");
         return;
     }
 
-    unsigned long timeout = millis() + 5000;
-    while (writer_is_busy() && millis() < timeout) {
-        writer_update();
-        delay(10);
+    // The main loop advances writer_update(); return immediately so the async
+    // HTTP task is never blocked by the physical programming sequence.
+    char json[256];
+    snprintf(json, sizeof(json),
+        "{\"success\":true,\"status\":\"writing\",\"writtenKeyId\":\"%s\",\"protocol\":\"%s\"}",
+        key_id.c_str(), protocol_str.c_str());
+    send_json(request, 202, json);
+}
+
+static void handle_write_status(AsyncWebServerRequest* request) {
+    const write_result_t* result = writer_get_result();
+    const char* state = "idle";
+    switch (result->state) {
+        case WRITE_PROGRAMMING: state = "programming"; break;
+        case WRITE_VERIFYING: state = "verifying"; break;
+        case WRITE_SUCCESS: state = "success"; break;
+        case WRITE_ERROR: state = "error"; break;
+        default: break;
     }
 
-    const write_result_t* wr = writer_get_result();
-    if (wr->state == WRITE_SUCCESS) {
-        char json[512];
-        const char* blank_name = blank_type_to_string(blank);
-        snprintf(json, sizeof(json),
-            "{\"success\":true,\"writtenKeyId\":\"%s\",\"protocol\":\"%s\",\"blankType\":\"%s\"}",
-            key_id.c_str(), protocol_str.c_str(), blank_name);
-        send_json(request, 200, json);
-    } else {
+    if (result->state == WRITE_ERROR) {
         char json[256];
         snprintf(json, sizeof(json),
-            "{\"success\":false,\"error\":\"%s\"}",
-            strlen(wr->error_msg) > 0 ? wr->error_msg : "Ошибка записи");
-        send_json(request, 500, json);
+            "{\"state\":\"%s\",\"success\":false,\"error\":\"%s\"}",
+            state, result->error_msg);
+        send_json(request, 200, json);
+        return;
     }
+
+    char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
+    char* p = id_hex;
+    for (uint8_t i = 0; i < result->id_length; i++) {
+        p += sprintf(p, "%02X", result->id[i]);
+    }
+
+    char json[256];
+    snprintf(json, sizeof(json),
+        "{\"state\":\"%s\",\"success\":%s,\"writtenKeyId\":\"%s\"}",
+        state, result->state == WRITE_SUCCESS ? "true" : "false", id_hex);
+    send_json(request, 200, json);
 }
 
 static void handle_blank_types(AsyncWebServerRequest* request) {
@@ -525,6 +546,8 @@ void web_server_init() {
         handle_write_post(request);
     });
     server.on("/api/write", HTTP_OPTIONS, send_cors);
+    server.on("/api/write/status", HTTP_GET, handle_write_status);
+    server.on("/api/write/status", HTTP_OPTIONS, send_cors);
 
     server.on("/api/write/types", HTTP_GET, handle_blank_types);
     server.on("/api/write/types", HTTP_OPTIONS, send_cors);
