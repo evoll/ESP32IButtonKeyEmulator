@@ -109,7 +109,6 @@ static bool format_id_short(const uint8_t* id, uint8_t len, char* out, uint8_t o
 }
 
 static bool verify_write(const uint8_t* expected, uint8_t len) {
-    delay(WRITE_VERIFY_DELAY_MS);
     key_read_result_t verify = read_ibutton();
     if (!verify.valid) return false;
     if (verify.id_length < len) return false;
@@ -579,8 +578,9 @@ static bool write_program_blank(const uint8_t* id, uint8_t len, blank_type_t bla
 }
 
 const blank_info_t* blank_type_get_info(blank_type_t type) {
-    if (type >= BLANK_COUNT) return NULL;
-    return &BLANK_INFO[type];
+    const int value = static_cast<int>(type);
+    if (value < 0 || value >= BLANK_COUNT) return nullptr;
+    return &BLANK_INFO[value];
 }
 
 const char* blank_type_to_string(blank_type_t type) {
@@ -590,21 +590,21 @@ const char* blank_type_to_string(blank_type_t type) {
 }
 
 blank_type_t blank_type_from_string(const char* name) {
-    if (name == NULL) return BLANK_RW1990;
+    if (name == nullptr || name[0] == '\0') return BLANK_UNKNOWN;
     for (int i = 0; i < BLANK_COUNT; i++) {
         if (strcmp(BLANK_INFO[i].name, name) == 0) {
             return (blank_type_t)i;
         }
     }
-    return BLANK_RW1990;
+    return BLANK_UNKNOWN;
 }
 
 blank_type_t blank_type_for_protocol(key_protocol_t protocol) {
     switch (protocol) {
         case PROTOCOL_DS1990A: return BLANK_RW1990;
-        case PROTOCOL_CYFRAL:  return BLANK_TM08V2;
+        case PROTOCOL_CYFRAL: return BLANK_TM08V2;
         case PROTOCOL_METAKOM: return BLANK_TM2002_METAKOM;
-        default:               return BLANK_RW1990;
+        default: return BLANK_UNKNOWN;
     }
 }
 
@@ -639,13 +639,16 @@ bool writer_start(const uint8_t* id, uint8_t id_length, key_protocol_t protocol)
 
 bool writer_start_with_blank(const uint8_t* id, uint8_t id_length,
                               key_protocol_t protocol, blank_type_t blank) {
-    if (writer_is_busy()) return false;
+    const blank_info_t* info = blank_type_get_info(blank);
+    const uint8_t expected_length = protocol == PROTOCOL_METAKOM ? 4 : 8;
+    if (writer_is_busy() || id == nullptr || id_length != expected_length ||
+        info == nullptr || info->protocol != protocol) return false;
 
     current_write.state = WRITE_PROGRAMMING;
     current_write.protocol = protocol;
     current_write.blank_type = blank;
-    current_write.id_length = (id_length > IBUTTON_ID_MAX_BYTES) ? IBUTTON_ID_MAX_BYTES : id_length;
-    memcpy(current_write.id, id, current_write.id_length);
+    current_write.id_length = id_length;
+    memcpy(current_write.id, id, id_length);
     current_write.retry_count = 0;
     current_write.error_msg[0] = '\0';
     write_start_ms = millis();
