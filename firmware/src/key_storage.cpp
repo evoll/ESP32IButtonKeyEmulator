@@ -10,6 +10,7 @@
 
 namespace {
 static bool storage_available = false;
+static bool using_sd_storage = false;
 static FS* active_fs = nullptr;
 static SemaphoreHandle_t storage_mutex = nullptr;
 static key_storage_entry_t scratch[KEY_STORAGE_MAX_KEYS];
@@ -111,11 +112,11 @@ static uint32_t next_unlocked() {
 bool key_storage_init() {
     if(!storage_mutex) storage_mutex=xSemaphoreCreateMutex();
     if(!storage_mutex||!lock_storage()) return false;
-    storage_available=false; active_fs=nullptr;
+    storage_available=false; using_sd_storage=false; active_fs=nullptr;
     // Prefer removable SD storage when a card is present.
     const bool pins_ok=SD_MMC.setPins(SD_CLK,SD_CMD,SD_D0,SD_D1,SD_D2,SD_D3);
     if(pins_ok && SD_MMC.begin("/sdcard",false,false,20000000,5) && SD_MMC.cardType()!=CARD_NONE) {
-        active_fs=&SD_MMC;
+        active_fs=&SD_MMC; using_sd_storage=true;
         Serial.printf("Storage backend: microSD, size: %llu MB\\n", SD_MMC.cardSize()/(1024ULL*1024ULL));
     } else {
         SD_MMC.end();
@@ -140,6 +141,7 @@ bool key_storage_init() {
     unlock_storage(); return true;
 }
 bool key_storage_available(){return storage_available;}
+const char* key_storage_backend(){return !storage_available ? "unavailable" : (using_sd_storage ? "microSD" : "internal-flash");}
 bool key_storage_save(const char* name,key_protocol_t protocol,const uint8_t* id,
                       uint8_t id_length,uint32_t* saved_index) {
     uint8_t expected=0;
