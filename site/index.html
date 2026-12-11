@@ -19,7 +19,7 @@
       <a href="#features">Возможности</a>
       <a href="#install">Прошивка</a>
       <a href="#docs">Документация</a>
-      <a class="github-link" href="https://github.com/evoll/ESP32IButtonKeyEmulator" target="_blank" rel="noreferrer">GitHub ↗</a>
+      <a class="github-icon" href="https://github.com/evoll/ESP32IButtonKeyEmulator" target="_blank" rel="noopener noreferrer" aria-label="Открыть репозиторий на GitHub" title="Открыть репозиторий на GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.08c-3.1.67-3.76-1.32-3.76-1.32-.51-1.3-1.24-1.65-1.24-1.65-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.76 2.01 3.74 1.54.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.61 5.23-5.1 5.51.4.35.75 1.03.75 2.08v3.08c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg></a>
     </nav>
   </header>
 
@@ -31,7 +31,7 @@
         <p class="hero-text">Открытый проект устройства для работы с ключами iButton на базе Freenove ESP32-S3 FNK0104B. Чтение, библиотека, эмуляция и запись — с управлением на дисплее и через веб-интерфейс.</p>
         <div class="hero-actions">
           <a class="button primary" href="#install">Установить прошивку <span>↓</span></a>
-          <a class="button ghost" href="https://github.com/evoll/ESP32IButtonKeyEmulator" target="_blank" rel="noreferrer">Исходный код ↗</a>
+          <a class="button ghost repository-button" href="https://github.com/evoll/ESP32IButtonKeyEmulator" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.08c-3.1.67-3.76-1.32-3.76-1.32-.51-1.3-1.24-1.65-1.24-1.65-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.76 2.01 3.74 1.54.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.61 5.23-5.1 5.51.4.35.75 1.03.75 2.08v3.08c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg><span>Репозиторий</span></a>
         </div>
         <div class="hero-meta">
           <span><i class="dot green"></i> Freenove ESP32-S3 FNK0104B</span>
@@ -87,10 +87,6 @@
         <div class="installer-header"><span class="status-badge"><i class="dot green"></i> ОФИЦИАЛЬНЫЙ INSTALLER</span><span class="version" id="version">Загрузка версии…</span></div>
         <div class="usb-illustration"><div class="usb-icon">⇄</div><div><b>Freenove ESP32-S3 FNK0104B</b><small>Подключите устройство к USB</small></div></div>
         <div id="installer-host" class="installer-host"><span class="install-message">Проверка доступности актуальной прошивки…</span></div>
-          <button slot="activate" class="button primary install-button">Подключить и прошить <span>→</span></button>
-          <span slot="unsupported" class="install-message error">Браузер не поддерживает Web Serial. Откройте страницу в Chrome или Edge на компьютере.</span>
-          <span slot="not-allowed" class="install-message error">Для прошивки откройте страницу по HTTPS и разрешите доступ к последовательному порту.</span>
--button>
         
         <p class="checksum" id="checksum"></p>
         <p class="installer-note">Прошивка заменяет содержимое Flash-памяти. Убедитесь, что выбрана плата ESP32-S3 FNK0104B. Данные на физической microSD-карте не затрагиваются.</p>
@@ -119,7 +115,7 @@
     <section class="warning"><b>Перед прошивкой</b><p>Устанавливайте прошивку только на совместимую плату Freenove ESP32-S3 FNK0104B. Прошивка полного образа перезаписывает существующее содержимое Flash. При необходимости сохраните ранее установленную прошивку и настройки.</p></section>
   </main>
 
-  <footer><a class="brand" href="#top"><span class="brand-mark">iB</span><span>ESP32 <b>iButton Emulator</b></span></a><span>Открытый проект · <a href="https://github.com/evoll/ESP32IButtonKeyEmulator">GitHub ↗</a></span></footer>
+  <footer><a class="brand" href="#top"><span class="brand-mark">iB</span><span>ESP32 <b>iButton Emulator</b></span></a><span>Открытый проект</span><a class="github-icon" href="https://github.com/evoll/ESP32IButtonKeyEmulator" target="_blank" rel="noopener noreferrer" aria-label="Открыть репозиторий на GitHub" title="Открыть репозиторий на GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.08c-3.1.67-3.76-1.32-3.76-1.32-.51-1.3-1.24-1.65-1.24-1.65-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.76 2.01 3.74 1.54.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.61 5.23-5.1 5.51.4.35.75 1.03.75 2.08v3.08c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg></a></footer>
   <script>
     const installerHost = document.getElementById("installer-host");
     const releaseVersion = document.getElementById("version");
