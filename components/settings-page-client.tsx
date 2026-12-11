@@ -48,6 +48,7 @@ export function SettingsPageClient() {
       if (health.status !== "ok") {
         throw new Error("Устройство вернуло некорректный статус");
       }
+      window.localStorage.setItem("deviceAccessEnabled", "true");
       setConnectionState("connected");
       setConnectionMessage("ESP32 доступен" + (health.ip ? " · " + health.ip : ""));
     } catch (error) {
@@ -91,6 +92,7 @@ export function SettingsPageClient() {
               value={settings.deviceBaseUrl}
               onChange={(event) => {
                 updateSetting("deviceBaseUrl", event.target.value);
+                window.localStorage.removeItem("deviceAccessEnabled");
                 setConnectionState("idle");
                 setConnectionMessage("");
               }}
