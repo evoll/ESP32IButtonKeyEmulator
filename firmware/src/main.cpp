@@ -8,6 +8,7 @@
 #include "FT6336U.h"
 #include "ui_screens.h"
 #include "ibutton_emulator.h"
+#include "ibutton_reader.h"
 #include "ibutton_writer.h"
 #include "key_storage.h"
 #include "web_server.h"
@@ -299,6 +300,9 @@ void loop() {
 
     // Advance the iButton writer state machine without blocking the HTTP server.
     writer_update();
+
+    // Sample all supported iButton protocols for UI and the HTTP API.
+    ibutton_update();
 
     // Run emulation task when emulation is active
     emu_task();

@@ -99,7 +99,7 @@ static void handle_read(AsyncWebServerRequest* request) {
         return;
     }
 
-    key_read_result_t result = ibutton_get_last_result();
+    key_read_result_t result = ibutton_get_current_result();
     char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
     char* p = id_hex;
     for (uint8_t i = 0; i < result.id_length; i++) {
