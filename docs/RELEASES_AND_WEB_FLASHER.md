@@ -29,11 +29,11 @@ Release-пакетировщик использует esptool==4.9.0 и соби
 | boot_app0.bin | 0xE000 |
 | Приложение | 0x10000 |
 
-Итоговый firmware.bin — полный образ, который записывается с адреса 0x0. Для текущей конфигурации платы задаются 16 MB Flash, 80 MHz и режим DIO. PlatformIO-конфигурация qio_opi не означает, что для записи всего образа нужно принудительно ставить QIO: используемый PlatformIO ESP32-S3 builder переводит QIO flash mode в DIO для сборки. Перед публикацией выполняется esptool image_info, проверка размера и байта заголовка образа.
+Итоговый firmware.bin — полный образ, который записывается с адреса 0x0. Для текущей конфигурации платы задаются 16 MB Flash, 80 MHz и режим DIO в объединённом образе. Это намеренно согласовано с параметрами образа загрузчика, сформированного PlatformIO для используемого профиля `qio_opi`; режим упаковки не следует менять независимо от фактического заголовка bootloader.bin. Перед публикацией выполняется esptool image_info, проверка размера и байта заголовка образа.
 
 ## Автоматический выпуск
 
-Workflow .github/workflows/firmware-release.yml запускается при публикации Git-тега v* или вручную через Actions → Build and publish firmware release. Он отвечает только за firmware build, упаковку и GitHub Release. Он не развёртывает Pages.
+Workflow `.github/workflows/firmware-release.yml` запускается при публикации Git-тега v* или вручную через Actions → Build and publish firmware release. Он отвечает только за firmware build, упаковку и GitHub Release. Он не развёртывает Pages.
 
 На теге workflow:
 1. записывает версию тега в firmware/src/firmware_version.h;
@@ -42,7 +42,7 @@ Workflow .github/workflows/firmware-release.yml запускается при п
 4. проверяет образ и формирует manifest, SHA-256 и ZIP с отдельными компонентами;
 5. создаёт или обновляет GitHub Release.
 
-Отдельный workflow .github/workflows/publish-pages.yml собирает только статический сайт из site/ и публикует его через GitHub Pages. Он запускается при изменении файлов site/ и при публикации GitHub Release, скачивает firmware.bin и manifest из опубликованного релиза, но не запускает PlatformIO.
+Отдельный workflow `.github/workflows/publish-pages.yml` собирает только статический сайт из site/ и публикует его через GitHub Pages. Он запускается при изменении файлов site/ и при публикации GitHub Release, скачивает firmware.bin и manifest из опубликованного релиза, но не запускает PlatformIO.
 
 Ключевые файлы GitHub Release:
 - firmware.bin — полная прошивка, Flash offset 0x0;
@@ -74,7 +74,7 @@ git push origin vX.Y.Z
 
 https://evoll.github.io/ESP32IButtonKeyEmulator/
 
-Только publish-pages workflow содержит upload-pages-artifact и deploy-pages; он не использует Jekyll и публикует статические HTML/CSS/JS-файлы. Прошивку и manifest он копирует из уже созданного GitHub Release. CI и релизная сборка прошивки не являются частью Pages deployment.
+Только `publish-pages.yml` содержит upload-pages-artifact и deploy-pages; он не использует Jekyll и публикует статические HTML/CSS/JS-файлы. Прошивку и manifest он копирует из уже созданного GitHub Release. CI и релизная сборка прошивки не являются частью Pages deployment.
 
 ## Требования к браузеру и USB
 
@@ -89,3 +89,6 @@ https://evoll.github.io/ESP32IButtonKeyEmulator/
 ## Ограничения проверки
 
 CI подтверждает сборку прошивки и корректность сформированного бинарного образа. Физическая прошивка и запуск на плате FNK0104B, а также работа конкретного USB-UART/USB CDC интерфейса должны быть проверены на реальном устройстве.
+
+
+Драйвер FT6336U находится локально в `firmware/lib/FT6336U/`. Его `readByte()` ограничивает число повторов при ошибках I²C; исходная версия Freenove/aselectroworks повторяла запрос без ограничения, что могло навсегда заблокировать UI при пропаже сенсорного контроллера. Из драйвера также удалена искусственная задержка 10 мс на каждое чтение регистра. Исходная версия: `aselectroworks/Arduino-FT6336U`, commit `a439f3963c2ba85954debb880c84e35944d362a7`.

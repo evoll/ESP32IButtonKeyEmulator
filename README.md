@@ -12,7 +12,8 @@
 ## Публикация сайта и прошивки
 
 Сборка прошивки и публикация сайта теперь независимы:
-- `.github/workflows/release-firmware.yml` собирает полный `firmware.bin` и публикует GitHub Release.
+- `.github/workflows/ci.yml` проверяет веб-приложение и собирает прошивку на каждом изменении кода.
+- `.github/workflows/firmware-release.yml` отдельно собирает релизную прошивку и публикует GitHub Release.
 - `.github/workflows/publish-pages.yml` отдельно публикует статический сайт из `site/` при изменениях сайта и при выходе нового GitHub Release. Сборку прошивки он не запускает.
 
 Один раз включите GitHub Pages: Settings → Pages → Source → GitHub Actions. Подробности — в [руководстве по релизам и веб-установщику](docs/RELEASES_AND_WEB_FLASHER.md). Проверенная распиновка внешних модулей — [здесь](docs/BOARD_PINMAP.md).

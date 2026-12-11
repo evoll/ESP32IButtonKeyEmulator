@@ -127,7 +127,7 @@ python scripts/package_release.py --version development
 
 В каталоге `firmware/dist/` появится `firmware.bin` — объединённый образ bootloader, таблицы разделов, boot_app0 и приложения. Его записывают с адреса `0x0`. Рядом создаются manifest ESP Web Tools, метаданные версии, SHA-256 и ZIP с отдельными компонентами.
 
-Для выпуска версии используйте тег вида `vX.Y.Z`. GitHub Actions собирает прошивку с номером версии, прикладывает готовые файлы к GitHub Release и обновляет сайт установщика на GitHub Pages.
+Для выпуска версии используйте тег вида `vX.Y.Z`. Workflow `firmware-release.yml` собирает прошивку с номером версии и публикует GitHub Release. После публикации релиза отдельный workflow `publish-pages.yml` обновляет статический сайт установщика и копирует в него файлы прошивки из Release.
 
 ### Шаг 3. Подключение платы
 
