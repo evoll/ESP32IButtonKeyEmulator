@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "firmware/RELEASE-v1.0.1.txt"
+      - "firmware/RELEASE-v1.0.2.txt"
     tags:
       - "v*"
   workflow_dispatch:
@@ -47,7 +47,7 @@ jobs:
 
       - name: Set firmware version
         env:
-          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.1' }}
+          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.2' }}
         run: python firmware/scripts/set_firmware_version.py "$RELEASE_VERSION"
 
       - name: Build firmware
@@ -56,22 +56,22 @@ jobs:
 
       - name: Package complete image
         env:
-          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.1' }}
+          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.2' }}
         run: python firmware/scripts/package_release.py --version "$RELEASE_VERSION" --output-dir firmware/dist
 
       - name: Upload firmware release assets
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: ESP32IButtonKeyEmulator-${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.1' }}
+          name: ESP32IButtonKeyEmulator-${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.2' }}
           path: firmware/dist/*
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish GitHub Release
-        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && hashFiles('firmware/RELEASE-v1.0.1.txt') != '') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && hashFiles('firmware/RELEASE-v1.0.2.txt') != '') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.1' }}
+          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.2' }}
         run: |
           NOTES_FILE="$(mktemp)"
           cat > "$NOTES_FILE" <<EOF
@@ -79,7 +79,8 @@ jobs:
 
           Ready-to-flash firmware for Freenove ESP32-S3 Display FNK0104B.
 
-          - firmware.bin — complete merged image; flash at offset 0x0.
+          - firmware-${RELEASE_VERSION}-keyemu-FNK0104B.bin — complete merged image; flash at offset 0x0.
+          - Single factory application partition; OTA is not configured.
           - manifest.json — ESP Web Tools installer manifest.
           - firmware-parts.zip — split images for manual recovery and flashing.
           - SHA256SUMS — SHA-256 checksums.
@@ -95,7 +96,7 @@ jobs:
           fi
 
       - name: Trigger website deployment after firmware assets are published
-        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && hashFiles('firmware/RELEASE-v1.0.1.txt') != '') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && hashFiles('firmware/RELEASE-v1.0.2.txt') != '') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run publish-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
