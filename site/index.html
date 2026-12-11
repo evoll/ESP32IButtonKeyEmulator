@@ -156,7 +156,7 @@
     function showInstaller(release) {
       releaseVersion.textContent = release.version || "Стабильная версия";
       const sizeMb = (release.imageSize / 1024 / 1024).toFixed(2);
-      checksum.textContent = "Образ " + sizeMb + " MiB · SHA-256 " + release.sha256;
+      checksum.textContent = release.image + " · " + sizeMb + " MiB · SHA-256 " + release.sha256;
 
       const installer = document.createElement("esp-web-install-button");
       installer.setAttribute("manifest", "firmware/manifest.json");
