@@ -99,9 +99,11 @@ def main() -> int:
     run([sys.executable, "-m", "esptool", "--chip", args.chip, "image_info", str(merged)])
 
     manifest = {
+        "$schema": "https://esphome.github.io/esp-web-tools/manifest.schema.json",
         "name": "ESP32 iButton Key Emulator",
         "version": args.version,
         "new_install_prompt_erase": True,
+        "new_install_improv_wait_time": 0,
         "builds": [
             {
                 "chipFamily": "ESP32-S3",
