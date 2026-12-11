@@ -10,7 +10,6 @@
 
 namespace {
 static bool storage_available = false;
-static bool sd_available = false;
 static FS* active_fs = nullptr;
 static SemaphoreHandle_t storage_mutex = nullptr;
 static key_storage_entry_t scratch[KEY_STORAGE_MAX_KEYS];
@@ -112,17 +111,17 @@ static uint32_t next_unlocked() {
 bool key_storage_init() {
     if(!storage_mutex) storage_mutex=xSemaphoreCreateMutex();
     if(!storage_mutex||!lock_storage()) return false;
-    sd_available=false; storage_available=false; active_fs=nullptr;
+    storage_available=false; active_fs=nullptr;
     // Prefer removable SD storage when a card is present.
     const bool pins_ok=SD_MMC.setPins(SD_CLK,SD_CMD,SD_D0,SD_D1,SD_D2,SD_D3);
     if(pins_ok && SD_MMC.begin("/sdcard",false,false,20000000,5) && SD_MMC.cardType()!=CARD_NONE) {
-        sd_available=true; active_fs=&SD_MMC;
+        active_fs=&SD_MMC;
         Serial.printf("Storage backend: microSD, size: %llu MB\\n", SD_MMC.cardSize()/(1024ULL*1024ULL));
     } else {
         SD_MMC.end();
         Serial.println("microSD unavailable; trying internal flash (LittleFS)");
-        // Do not auto-format: preserve keys if mounting temporarily fails.
-        if(LittleFS.begin(false,"/littlefs",10,"storage")) {
+        // Format the dedicated internal partition on first use if it is blank or invalid.
+        if(LittleFS.begin(true,"/littlefs",10,"storage")) {
             active_fs=&LittleFS;
             Serial.printf("Storage backend: internal flash LittleFS, total=%u, used=%u bytes\\n", (unsigned)LittleFS.totalBytes(), (unsigned)LittleFS.usedBytes());
         }
