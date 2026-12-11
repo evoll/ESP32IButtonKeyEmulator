@@ -168,3 +168,7 @@ void ibutton_update() {
         last_result = r;
     }
 }
+void ibutton_clear_last_result() {
+    memset(&last_result, 0, sizeof(last_result));
+    last_result.protocol = PROTOCOL_UNKNOWN;
+}
