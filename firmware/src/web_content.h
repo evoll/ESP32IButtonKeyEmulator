@@ -331,6 +331,17 @@ body{background:#f8f9fb;color:#111827;font-family:Inter,system-ui,-apple-system,
  .settings-item{padding:14px;min-height:78px}
 }
 
+
+/* Page titles and explanatory copy used in the reference application. */
+#page-read:before,#page-write:before{display:block;max-width:760px;margin:0 auto 8px;font-size:30px;font-weight:700;letter-spacing:-.7px;color:#111827}
+#page-read:before{content:"Чтение ключа"}
+#page-write:before{content:"Запись ключа"}
+#page-read:after,#page-write:after{display:block;max-width:760px;margin:0 auto 28px;color:#647493;font-size:16px;line-height:1.55}
+#page-read:after{content:"Подключите iButton-ключ к контактам 1-Wire — устройство автоматически определит протокол и считает ID. Результат можно сохранить в библиотеку."}
+#page-write:after{content:"Скопируйте ID считанного ключа на чистую перезаписываемую таблетку iButton."}
+#page-read .card,#page-write .reference-write-card{margin-left:auto;margin-right:auto}
+@media(max-width:700px){#page-read:before,#page-write:before{font-size:26px}#page-read:after,#page-write:after{font-size:14px}}
+
 </style>
 </head>
 <body>
@@ -444,7 +455,7 @@ function renderHome(){const el=document.getElementById('page-home');const en=uiL
   </div>
 </div>`;fetchHealth()}
 
-async function fetchHealth(){try{const h=await API.get('/health');const dot=document.getElementById('healthDot');if(dot){dot.style.background=h.database==='connected'?'var(--success)':'var(--gray-500)';dot.title='WiFi: подключён | База: '+h.database}const status=document.getElementById('connectionStatus');if(status){status.style.color=h.database==='connected'?'var(--success)':'var(--gray-500)';status.title='IP: '+h.ip}}catch(e){console.error(e)}}
+async function fetchHealth(){try{const h=await API.get('/health');const connected=h.database==='connected';const dot=document.getElementById('healthDot');if(dot){dot.style.background=connected?'var(--success)':'var(--gray-500)';dot.title='WiFi: подключён | Хранилище: '+h.database}const label=document.getElementById('healthLabel');if(label){label.textContent=uiLanguage==='en'?(connected?'Device connected':'Storage unavailable'):(connected?'Устройство подключено':'Хранилище недоступно')}const status=document.getElementById('connectionStatus');if(status){status.style.color=connected?'var(--success)':'var(--gray-500)';status.title='IP: '+h.ip}}catch(e){const label=document.getElementById('healthLabel');if(label)label.textContent=uiLanguage==='en'?'Connection unavailable':'Нет соединения';console.error(e)}}
 
 async function updateBattery(){try{const b=await API.get('/battery');const el=document.getElementById('batteryIndicator');if(el){const p=b.percentage;const icon=p>50?'&#128267;':p>20?'&#128267;':'&#128267;';el.innerHTML='<span class="battery-icon">'+icon+'</span>'+p+'%';el.className='battery'+(p<=20?' low':p<=50?' medium':' high');el.title='Заряд батареи: '+p+'%'}}catch(e){const el=document.getElementById('batteryIndicator');if(el){el.innerHTML='<span class="battery-icon">&#128267;</span>--%';el.className='battery'}}}
 
