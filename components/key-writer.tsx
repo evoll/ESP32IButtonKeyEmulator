@@ -29,6 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import type { KeyProtocol, IButtonKey } from "@/lib/models";
 import { useSettings } from "@/lib/settings-context";
+import { deviceFetch } from "@/lib/device-client";
 
 type WriteState = "idle" | "writing" | "success" | "error";
 
@@ -113,7 +114,7 @@ export function KeyWriter({ initialKeyId }: { initialKeyId?: string }) {
     const toastId = toast.loading("Записываем ключ на таблетку...");
 
     try {
-      const res = await fetch("/api/write", {
+      const res = await deviceFetch("/api/write", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ keyId: clean, protocol: detected }),
@@ -139,20 +140,64 @@ export function KeyWriter({ initialKeyId }: { initialKeyId?: string }) {
     }
   }, [keyIdInput]);
 
-  const handleVerify = useCallback(() => {
+  const handleVerify = useCallback(async () => {
     if (!writtenKeyId) return;
     setVerifying(true);
     setVerifyResult(null);
 
-    const toastId = toast.loading("Проверяем записанный ключ...");
+    const toastId = toast.loading("Проверяем записанный ключ на ESP32...");
 
-    timerRef.current = setTimeout(() => {
-      setVerifyResult(true);
-      setVerifying(false);
-      toast.success("Таблетка успешно прочитана — ID совпадает!", {
-        id: toastId,
+    try {
+      const startResponse = await deviceFetch("/api/read/start", {
+        method: "POST",
       });
-    }, 1500);
+      if (!startResponse.ok) {
+        throw new Error("Не удалось запустить проверочное чтение");
+      }
+
+      const deadline = Date.now() + 15_000;
+      while (Date.now() < deadline) {
+        const response = await deviceFetch("/api/read");
+        if (!response.ok) {
+          throw new Error("Ошибка чтения с ESP32: HTTP " + response.status);
+        }
+
+        const result = (await response.json()) as {
+          valid?: boolean;
+          id_hex?: string;
+          protocol_name?: string;
+        };
+
+        if (result.valid && result.id_hex) {
+          const matches =
+            result.id_hex.replace(/[^0-9A-Fa-f]/g, "").toUpperCase() ===
+            writtenKeyId.replace(/[^0-9A-Fa-f]/g, "").toUpperCase();
+
+          setVerifyResult(matches);
+          if (matches) {
+            toast.success("Считанный ID совпадает с записанным", { id: toastId });
+          } else {
+            toast.error(
+              "Считанный ID не совпадает. Получено: " + result.id_hex,
+              { id: toastId }
+            );
+          }
+          return;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+
+      throw new Error("Ключ не обнаружен при проверочном чтении за 15 секунд");
+    } catch (error) {
+      setVerifyResult(false);
+      toast.error(
+        error instanceof Error ? error.message : "Проверка чтением не удалась",
+        { id: toastId }
+      );
+    } finally {
+      setVerifying(false);
+    }
   }, [writtenKeyId]);
 
   const handleReset = useCallback(() => {
@@ -168,7 +213,7 @@ export function KeyWriter({ initialKeyId }: { initialKeyId?: string }) {
     if (!dialogOpen) return;
     setLoading(true);
     setSearchQuery("");
-    fetch("/api/keys")
+    deviceFetch("/api/keys")
       .then((res) => {
         if (!res.ok) throw new Error("Ошибка загрузки");
         return res.json();
