@@ -2,6 +2,9 @@ name: Build and publish firmware release
 
 on:
   push:
+    branches: [main]
+    paths:
+      - "firmware/RELEASE-v1.0.1.txt"
     tags:
       - "v*"
   workflow_dispatch:
@@ -44,7 +47,7 @@ jobs:
 
       - name: Set firmware version
         env:
-          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.1' }}
         run: python firmware/scripts/set_firmware_version.py "$RELEASE_VERSION"
 
       - name: Build firmware
@@ -53,22 +56,22 @@ jobs:
 
       - name: Package complete image
         env:
-          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.1' }}
         run: python firmware/scripts/package_release.py --version "$RELEASE_VERSION" --output-dir firmware/dist
 
       - name: Upload firmware release assets
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: ESP32IButtonKeyEmulator-${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+          name: ESP32IButtonKeyEmulator-${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.1' }}
           path: firmware/dist/*
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish GitHub Release
-        if: github.event_name == 'push' || inputs.publish_release
+        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && hashFiles('firmware/RELEASE-v1.0.1.txt') != '') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.1' }}
         run: |
           NOTES_FILE="$(mktemp)"
           cat > "$NOTES_FILE" <<EOF
