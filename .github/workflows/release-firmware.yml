@@ -1,0 +1,120 @@
+name: Firmware Release & GitHub Pages
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version to package (for example v1.0.0)"
+        required: true
+        type: string
+      publish_release:
+        description: "Create or update a GitHub Release"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: release-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build full ESP32-S3 firmware image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade platformio
+          python -m pip install esptool==4.9.0
+
+      - name: Set firmware version
+        env:
+          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+        run: python firmware/scripts/set_firmware_version.py "$RELEASE_VERSION"
+
+      - name: Build firmware
+        working-directory: firmware
+        run: pio run -e esp32-s3-dev
+
+      - name: Package complete image
+        env:
+          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+        run: python firmware/scripts/package_release.py --version "$RELEASE_VERSION" --output-dir dist
+
+      - name: Upload firmware release assets
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ESP32IButtonKeyEmulator-${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' || inputs.publish_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+        run: |
+          NOTES_FILE="$(mktemp)"
+          cat > "$NOTES_FILE" <<EOF
+          ## ESP32 iButton Key Emulator ${RELEASE_VERSION}
+
+          Ready-to-flash firmware for Freenove ESP32-S3 Display FNK0104B.
+
+          - `firmware.bin` — complete merged image; flash at offset `0x0`.
+          - `manifest.json` — ESP Web Tools installer manifest.
+          - `firmware-parts.zip` — split images for manual recovery and flashing.
+          - `SHA256SUMS` — SHA-256 checksums.
+
+          Recommended installation: https://evoll.github.io/ESP32IButtonKeyEmulator/
+          EOF
+
+          if gh release view "$RELEASE_VERSION" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_VERSION" dist/* --clobber
+            gh release edit "$RELEASE_VERSION" --title "ESP32 iButton Key Emulator ${RELEASE_VERSION}" --notes-file "$NOTES_FILE"
+          else
+            gh release create "$RELEASE_VERSION" dist/* --title "ESP32 iButton Key Emulator ${RELEASE_VERSION}" --notes-file "$NOTES_FILE"
+          fi
+
+      - name: Prepare GitHub Pages site
+        env:
+          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+        run: |
+          mkdir -p _site/firmware
+          cp -R site/. _site/
+          cp dist/firmware.bin dist/manifest.json dist/release.json _site/firmware/
+          cp dist/firmware.bin _site/firmware.bin
+          cp dist/flash-info.txt dist/SHA256SUMS _site/firmware/
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy project site
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1
