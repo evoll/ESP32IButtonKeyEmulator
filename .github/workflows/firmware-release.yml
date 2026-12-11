@@ -46,6 +46,14 @@ jobs:
           python -m pip install --upgrade platformio
           python -m pip install esptool==4.9.0
 
+      - name: Setup Node.js for LVGL font converter
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Generate Latin and Cyrillic LVGL fonts
+        run: python firmware/scripts/generate_fonts.py
+
       - name: Set firmware version
         env:
           RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.2' }}

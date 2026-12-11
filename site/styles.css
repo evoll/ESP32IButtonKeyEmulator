@@ -9,3 +9,12 @@
 
 /* Two-step Web Serial installer */
 .connection-panel{display:grid;gap:12px;margin:22px 0 16px}.connection-status{display:flex;align-items:center;gap:10px;min-height:42px;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025);font-size:13px;color:var(--muted)}.connection-status.is-connected{color:var(--green);border-color:rgba(101,223,176,.35);background:rgba(101,223,176,.07)}.connection-status .dot{flex:0 0 7px}.connect-button,.install-button{width:100%;justify-content:center;min-height:50px}.connect-button:disabled{opacity:.55;cursor:not-allowed;transform:none}.connection-help{font-size:12px;line-height:1.55;color:var(--muted);margin:0}.installer-host{display:grid;gap:12px}.installer-host esp-web-install-button{display:block;width:100%}.installer-host esp-web-install-button[install-unsupported]{display:block}.installer-host esp-web-install-button button{font:inherit}.installer-host .install-button[hidden]{display:none!important}.install-message{display:block;color:var(--muted);font-size:13px;line-height:1.55}.install-message.error{color:#ff958d}
+
+
+/* Separate serial-port selection and explicit disconnect actions. */
+.connection-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;width:100%}
+.connection-actions .connect-button,.connection-actions .disconnect-button{width:100%;min-width:0;min-height:54px;margin:0;padding:12px 14px;white-space:normal;text-align:center}
+.disconnect-button{color:var(--text);background:rgba(255,255,255,.045);border:1px solid rgba(167,190,224,.22);box-shadow:none}
+.disconnect-button:hover:not(:disabled){border-color:rgba(126,231,220,.45);background:rgba(126,231,220,.07)}
+.disconnect-button:disabled{opacity:.42;cursor:not-allowed;transform:none;filter:none}
+@media(max-width:420px){.connection-actions{grid-template-columns:1fr 1fr;gap:8px}.connection-actions .button{font-size:12px;padding:10px 8px}}
