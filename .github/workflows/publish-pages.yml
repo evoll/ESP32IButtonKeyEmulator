@@ -36,7 +36,7 @@ jobs:
           if [ "${GITHUB_EVENT_NAME}" = "release" ]; then
             RELEASE_TAG="${{ github.event.release.tag_name }}"
           else
-            RELEASE_TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)"
+            RELEASE_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft,publishedAt --jq '[.[] | select(.isDraft == false)] | sort_by(.publishedAt) | last | .tagName // empty' 2>/dev/null || true)"
           fi
 
           if [ -n "$RELEASE_TAG" ] && gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -46,12 +46,12 @@ jobs:
               if [ -s _site/firmware/firmware.bin ] && [ -s _site/firmware/manifest.json ] && [ -s _site/firmware/release.json ]; then
                 cp _site/firmware/firmware.bin _site/firmware.bin
               else
-                echo "Release assets are not ready yet; publishing the site without an installer."
-                printf '{"version":null,"image":null}\n' > _site/firmware/release.json
+                echo "ERROR: release metadata or firmware image is empty for $RELEASE_TAG." >&2
+                exit 1
               fi
             else
-              echo "Release assets are not available yet; publishing the site without an installer."
-              printf '{"version":null,"image":null}\n' > _site/firmware/release.json
+              echo "ERROR: release assets are missing or incomplete for $RELEASE_TAG." >&2
+              exit 1
             fi
           else
             printf '{"version":null,"image":null}\n' > _site/firmware/release.json
