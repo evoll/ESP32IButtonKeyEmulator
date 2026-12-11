@@ -283,17 +283,17 @@ const WEB_I18N={
 'Отмена':'Cancel','Закрыть':'Close','Подтвердить':'Confirm','Ключ':'Key','Протокол':'Protocol','ID ключа':'Key ID',
 'Считать ключ':'Read key','Остановить':'Stop','Активна':'Active','Не активна':'Inactive','Подключено':'Connected','Нет подключения':'Disconnected'
 };
+const webOriginalText=new WeakMap(),webOriginalAttributes=new WeakMap();
 function applyWebLanguage(root=document.body){
  const en=uiLanguage==='en';document.documentElement.lang=en?'en':'ru';
  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
- while((n=walk.nextNode())){const raw=n.nodeValue;const trimmed=raw.trim();if(WEB_I18N[trimmed])n.nodeValue=raw.replace(trimmed,WEB_I18N[trimmed]);}
+ while((n=walk.nextNode())){if(!webOriginalText.has(n))webOriginalText.set(n,n.nodeValue);const original=webOriginalText.get(n),trimmed=original.trim(),translated=en?(WEB_I18N[trimmed]||trimmed):trimmed;if(trimmed)n.nodeValue=original.replace(trimmed,translated);}
  root.querySelectorAll('input[placeholder],textarea[placeholder],button[title],[aria-label]').forEach(el=>{
-  for(const a of ['placeholder','title','aria-label']){const v=el.getAttribute(a);if(v&&WEB_I18N[v])el.setAttribute(a,WEB_I18N[v]);}
+  for(const attr of ['placeholder','title','aria-label']){if(!webOriginalAttributes.has(el))webOriginalAttributes.set(el,{});const saved=webOriginalAttributes.get(el);if(saved[attr]===undefined)saved[attr]=el.getAttribute(attr);const original=saved[attr];if(original)el.setAttribute(attr,en?(WEB_I18N[original]||original):original);}
  });
 }
-const webLanguageObserver=new MutationObserver(records=>{if(uiLanguage==='en')for(const r of records){if(r.type==='childList')r.addedNodes.forEach(n=>{if(n.nodeType===Node.ELEMENT_NODE)applyWebLanguage(n);else if(n.nodeType===Node.TEXT_NODE&&WEB_I18N[n.nodeValue.trim()])n.nodeValue=WEB_I18N[n.nodeValue.trim()];});}});
+const webLanguageObserver=new MutationObserver(records=>{for(const r of records){if(r.type==='childList')r.addedNodes.forEach(n=>{if(n.nodeType===Node.ELEMENT_NODE)applyWebLanguage(n);else if(n.nodeType===Node.TEXT_NODE){const raw=n.nodeValue.trim();if(uiLanguage==='en'&&WEB_I18N[raw])n.nodeValue=n.nodeValue.replace(raw,WEB_I18N[raw]);}});}});
 webLanguageObserver.observe(document.body,{childList:true,subtree:true});
-
 function toggleNav(){document.getElementById('mainNav').classList.toggle('closed')}
 
 function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('active'));const page=document.getElementById('page-'+name);if(page){page.classList.add('active');document.querySelector(`.nav a[data-page="${name}"]`)?.classList.add('active')}state.currentPage=name;if(name==='home')renderHome();else if(name==='read')renderRead();else if(name==='emulate')renderEmulate();else if(name==='write')renderWrite();else if(name==='library')renderLibrary();else if(name==='settings')renderSettings();document.getElementById('mainNav').classList.add('closed')}
@@ -487,7 +487,8 @@ async function startEmulationApi(k){try{await API.post('/emulate',{protocol:k.pr
 async function stopEmulation(){const lid=toastLoading('Останавливаем эмуляцию...');try{await API.del('/emulate');state.emulationActive=false;state.emulatedKey=null;toastDone(lid);toastSuccess('Эмуляция остановлена');renderEmulate()}catch(e){toastError(e.message)}}
 
 // ─── Write ──────────────────────────────────────────────────────────
-async async function renderWrite(){const el=document.getElementById('page-write');try{state.blankTypes=await API.get('/write/types')}catch(e){state.blankTypes=[]}let blankOptions='';const selected=state.selectedBlank||'';state.blankTypes.forEach(b=>{blankOptions+=`<option value="${b.id}" ${b.id===selected?'selected':''}>${b.name} (${b.protocol})</option>`});const en=uiLanguage==='en';el.innerHTML=`
+async async function pasteWriteId(){try{const value=await navigator.clipboard.readText();if(value){const input=document.getElementById('writeKeyInput');input.value=value.trim();onWriteInputChange();}}catch(e){toastError(uiLanguage==='en'?'Clipboard access is unavailable':'Нет доступа к буферу обмена');}}
+async function renderWrite(){const el=document.getElementById('page-write');try{state.blankTypes=await API.get('/write/types')}catch(e){state.blankTypes=[]}let blankOptions='';const selected=state.selectedBlank||'';state.blankTypes.forEach(b=>{blankOptions+=`<option value="${b.id}" ${b.id===selected?'selected':''}>${b.name} (${b.protocol})</option>`});const en=uiLanguage==='en';el.innerHTML=`
 <section class="reference-page write-page"><div class="reference-write-card">
 <div class="reference-card-title">✎ ${en?'Write iButton key':'Запись iButton-ключа'}</div>
 <div class="reference-write-hero"><div class="reference-write-icon">✎</div><h3>${en?'Enter the key ID to write':'Введите ID ключа для записи'}</h3>
