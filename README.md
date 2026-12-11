@@ -20,6 +20,14 @@ cd firmware
 pio run
 ```
 
+## Готовая прошивка и установка из браузера
+
+Релиз по тегу `v*` собирает полный объединённый образ `firmware.bin` для Freenove ESP32-S3 FNK0104B. В Release прикладываются единый образ, manifest ESP Web Tools, ZIP отдельных компонентов и SHA-256.
+
+Сайт проекта с USB-установщиком: [ESP32 iButton Key Emulator](https://evoll.github.io/ESP32IButtonKeyEmulator/). Установщик использует ESP Web Tools и Web Serial API; нужен HTTPS и браузер с поддержкой Web Serial.
+
+Чтобы опубликовать новую версию, создайте и отправьте тег `vX.Y.Z`. Первоначально включите GitHub Pages: Settings → Pages → Source → GitHub Actions. Подробности и карта Flash: [Релизы и веб-установщик](docs/RELEASES_AND_WEB_FLASHER.md).
+
 ## Веб-приложение
 
 В корне репозитория находится Next.js-приложение. Основные команды перечислены в `package.json`.
