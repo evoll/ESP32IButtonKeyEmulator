@@ -71,3 +71,14 @@ jobs:
       - name: Build firmware
         working-directory: firmware
         run: pio run
+      - name: Install image packaging tool
+        run: python -m pip install esptool==4.9.0
+      - name: Package complete ready-to-flash image
+        run: python firmware/scripts/package_release.py --version "CI-${GITHUB_SHA::8}" --output-dir firmware/dist
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ESP32IButtonKeyEmulator-${{ github.sha }}
+          path: firmware/dist/*
+          if-no-files-found: error
+          retention-days: 30
