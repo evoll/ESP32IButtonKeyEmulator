@@ -16,10 +16,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FIRMWARE_DIR = ROOT / "firmware"
 BUILD_DIR = FIRMWARE_DIR / ".pio" / "build" / "esp32-s3-dev"
-BOOT_APP0_CANDIDATES = [
-    Path.home() / ".platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin",
-    Path.home() / ".platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin",
-]
 
 
 def run(command: list[str]) -> None:
@@ -36,13 +32,9 @@ def sha256(path: Path) -> str:
 
 
 def find_boot_app0() -> Path:
-    for candidate in BOOT_APP0_CANDIDATES:
-        if candidate.is_file():
-            return candidate
-
-    home = Path.home() / ".platformio/packages"
-    if home.exists():
-        matches = list(home.glob("framework-arduinoespressif32/**/boot_app0.bin"))
+    packages = Path.home() / ".platformio" / "packages"
+    if packages.exists():
+        matches = sorted(packages.glob("framework-arduinoespressif32/**/boot_app0.bin"))
         if matches:
             return matches[0]
     raise FileNotFoundError(
@@ -58,6 +50,8 @@ def main() -> int:
     args = parser.parse_args()
 
     output = Path(args.output_dir).resolve()
+    if output.exists():
+        shutil.rmtree(output)
     output.mkdir(parents=True, exist_ok=True)
 
     bootloader = BUILD_DIR / "bootloader.bin"
@@ -96,9 +90,10 @@ def main() -> int:
         "0x10000", str(application_out),
     ])
 
-    if merged.stat().st_size <= 0x10000 or merged.stat().st_size > 16 * 1024 * 1024:
-        raise RuntimeError(f"Merged firmware size looks invalid: {merged.stat().st_size} bytes")
-    if merged.read_bytes()[:1] != b"\\xE9":
+    merged_size = merged.stat().st_size
+    if merged_size <= 0x10000 or merged_size > 16 * 1024 * 1024:
+        raise RuntimeError(f"Merged firmware size looks invalid: {merged_size} bytes")
+    if merged.read_bytes()[:1] != b"\xE9":
         raise RuntimeError("Merged firmware does not start with the ESP image magic byte 0xE9")
 
     run([sys.executable, "-m", "esptool", "--chip", args.chip, "image_info", str(merged)])
@@ -115,7 +110,7 @@ def main() -> int:
         ],
     }
     (output / "manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     release_info = {
@@ -126,25 +121,25 @@ def main() -> int:
         "flashMode": "dio",
         "flashFrequency": "80m",
         "image": "firmware.bin",
-        "imageSize": merged.stat().st_size,
+        "imageSize": merged_size,
         "sha256": sha256(merged),
     }
     (output / "release.json").write_text(
-        json.dumps(release_info, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(release_info, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     (output / "SHA256SUMS").write_text(
-        "".join(f"{sha256(path)}  {path.name}\\n" for path in sorted(output.glob("*.bin"))),
+        "".join(f"{sha256(path)}  {path.name}\n" for path in sorted(output.glob("*.bin"))),
         encoding="utf-8",
     )
     (output / "flash-info.txt").write_text(
-        f"ESP32 iButton Key Emulator {args.version}\\n"
-        "Target: Freenove ESP32-S3 Display FNK0104B (ESP32-S3, 16MB Flash)\\n"
-        "This is a merged, complete image. Flash at offset 0x0.\\n"
-        "Recommended method: the project's GitHub Pages installer (ESP Web Tools).\\n"
-        "Manual command (esptool): write-flash 0x0 firmware.bin\\n"
-        f"Size: {merged.stat().st_size} bytes\\n"
-        f"SHA-256: {sha256(merged)}\\n",
+        f"ESP32 iButton Key Emulator {args.version}\n"
+        "Target: Freenove ESP32-S3 Display FNK0104B (ESP32-S3, 16MB Flash)\n"
+        "This is a merged, complete image. Flash at offset 0x0.\n"
+        "Recommended method: the project's GitHub Pages installer (ESP Web Tools).\n"
+        "Manual command (esptool): write-flash 0x0 firmware.bin\n"
+        f"Size: {merged_size} bytes\n"
+        f"SHA-256: {sha256(merged)}\n",
         encoding="utf-8",
     )
 
@@ -156,7 +151,7 @@ def main() -> int:
         ):
             zf.write(output / filename, arcname=filename)
 
-    print(f"Packaged {args.version}: {merged} ({merged.stat().st_size} bytes)")
+    print(f"Packaged {args.version}: {merged} ({merged_size} bytes)")
     return 0
 
 
