@@ -138,7 +138,6 @@
       connectionHelp.textContent = detail;
       if (flashButton) flashButton.hidden = !connected;
       connectButton.textContent = connected ? "Устройство подключено · сменить порт" : "Подключить устройство";
-      connectButton.disabled = false;
     }
 
     function showNoFirmware() {
@@ -183,7 +182,7 @@
       installer.appendChild(notAllowed);
 
       installerHost.replaceChildren(installer);
-      if (!("serial" in navigator) && !("usb" in navigator)) {
+      if (!("serial" in navigator)) {
         showUnsupported("Откройте страницу в Chrome или Edge на компьютере через HTTPS.");
       } else {
         setDeviceStatus(false, "Устройство не подключено", "Нажмите «Подключить устройство» и выберите порт платы FNK0104B.");
