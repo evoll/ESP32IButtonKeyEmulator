@@ -19,6 +19,14 @@ static uint32_t write_start_ms = 0;
 static uint32_t programming_start_ms = 0;
 
 static factorial_result_t current_factorial = { FACTORIAL_IDLE, {0}, 0, "" };
+#if !defined(FNK0104B_USB_CDC_DIAGNOSTICS)
+#ifndef FACTORIAL_READER_PIN
+#define FACTORIAL_READER_PIN 19
+#endif
+static uint32_t factorial_read_start_ms = 0;
+static int factorial_bit_count = 0;
+static uint32_t factorial_bits = 0;
+#endif
 
 static const blank_info_t BLANK_INFO[BLANK_COUNT] = {
     { BLANK_RW1990,              "RW1990",              PROTOCOL_DS1990A, 60,  10,  15, true,  false },
@@ -653,33 +661,27 @@ void writer_update() {
 // Factorial reader is intentionally disabled while the FNK0104B pin mapping is
 // unresolved. Keep the public API as inert stubs so existing UI/application
 // call sites remain link-compatible and GPIO19 (native USB D-) is never touched.
+#if defined(FNK0104B_USB_CDC_DIAGNOSTICS)
+// Native USB CDC uses GPIO19/20 on ESP32-S3; keep the optional reader inert
+// only in the dedicated diagnostic build so USB logging remains reliable.
 void factorial_init() {
     current_factorial.state = FACTORIAL_IDLE;
     current_factorial.code_length = 0;
-    current_factorial.error_msg[0] = '\\0';
-    Serial.println("[BOOT] Factorial reader disabled");
+    current_factorial.error_msg[0] = '\0';
+    Serial.println("[BOOT] Factorial reader disabled in USB CDC diagnostics build");
 }
-
 const factorial_result_t* factorial_get_result() {
     return &current_factorial;
 }
-
 void factorial_start_read() {
     current_factorial.state = FACTORIAL_READ_ERROR;
     current_factorial.code_length = 0;
     memset(current_factorial.code, 0, FACTORIAL_CODE_BYTES);
     snprintf(current_factorial.error_msg, sizeof(current_factorial.error_msg),
-             "Считыватель Факториал временно отключён");
+             "Считыватель Факториал недоступен в диагностической сборке");
 }
-
-void factorial_update() {
-    // Intentionally empty: no GPIO access and no polling.
-}
-
-bool factorial_is_busy() {
-    return false;
-}
-
+void factorial_update() {}
+bool factorial_is_busy() { return false; }
 bool factorial_code_to_ibutton(const uint8_t* factorial_code, uint8_t code_len,
                                 uint8_t* out_id, uint8_t* out_len,
                                 key_protocol_t* out_proto) {
@@ -690,3 +692,133 @@ bool factorial_code_to_ibutton(const uint8_t* factorial_code, uint8_t code_len,
     (void)out_proto;
     return false;
 }
+#else
+void factorial_init() {
+    current_factorial.state = FACTORIAL_IDLE;
+    current_factorial.code_length = 0;
+    current_factorial.error_msg[0] = '\0';
+    pinMode(FACTORIAL_READER_PIN, INPUT_PULLUP);
+}
+
+const factorial_result_t* factorial_get_result() {
+    return &current_factorial;
+}
+
+void factorial_start_read() {
+    current_factorial.state = FACTORIAL_WAITING_READER;
+    current_factorial.code_length = 0;
+    memset(current_factorial.code, 0, FACTORIAL_CODE_BYTES);
+    current_factorial.error_msg[0] = '\0';
+    factorial_read_start_ms = millis();
+    factorial_bit_count = 0;
+    factorial_bits = 0;
+}
+
+void factorial_update() {
+    if (current_factorial.state == FACTORIAL_IDLE) return;
+
+    if (current_factorial.state == FACTORIAL_WAITING_READER) {
+        if (millis() - factorial_read_start_ms > 30000) {
+            snprintf(current_factorial.error_msg, sizeof(current_factorial.error_msg),
+                     "Таймаут ожидания ключа");
+            current_factorial.state = FACTORIAL_READ_ERROR;
+            return;
+        }
+
+        int reader_level = digitalRead(FACTORIAL_READER_PIN);
+        if (reader_level == LOW) {
+            current_factorial.state = FACTORIAL_READING;
+            factorial_bit_count = 0;
+            factorial_bits = 0;
+            factorial_read_start_ms = millis();
+        }
+        return;
+    }
+
+    if (current_factorial.state == FACTORIAL_READING) {
+        static int last_level = HIGH;
+        static uint32_t last_edge_ms = 0;
+
+        int level = digitalRead(FACTORIAL_READER_PIN);
+
+        if (level != last_level) {
+            uint32_t now = millis();
+            uint32_t dt = now - last_edge_ms;
+            last_edge_ms = now;
+
+            if (level == LOW && dt > 100 && dt < 3000) {
+                factorial_bits = (factorial_bits << 1) | 0;
+                factorial_bit_count++;
+            } else if (level == HIGH && dt > 100 && dt < 3000) {
+                factorial_bits = (factorial_bits << 1) | 1;
+                factorial_bit_count++;
+            }
+
+            last_level = level;
+        }
+
+        if (factorial_bit_count >= 32) {
+            current_factorial.code_length = 4;
+            current_factorial.code[0] = (factorial_bits >> 24) & 0xFF;
+            current_factorial.code[1] = (factorial_bits >> 16) & 0xFF;
+            current_factorial.code[2] = (factorial_bits >> 8) & 0xFF;
+            current_factorial.code[3] = factorial_bits & 0xFF;
+            current_factorial.state = FACTORIAL_READ_SUCCESS;
+            return;
+        }
+
+        if (millis() - factorial_read_start_ms > 5000) {
+            if (factorial_bit_count > 0) {
+                current_factorial.code_length = (factorial_bit_count + 7) / 8;
+                for (int i = 0; i < current_factorial.code_length && i < FACTORIAL_CODE_BYTES; i++) {
+                    current_factorial.code[i] = (factorial_bits >> ((current_factorial.code_length - 1 - i) * 8)) & 0xFF;
+                }
+                current_factorial.state = FACTORIAL_READ_SUCCESS;
+            } else {
+                snprintf(current_factorial.error_msg, sizeof(current_factorial.error_msg),
+                         "Таймаут чтения кода");
+                current_factorial.state = FACTORIAL_READ_ERROR;
+            }
+        }
+    }
+}
+
+bool factorial_is_busy() {
+    return (current_factorial.state == FACTORIAL_WAITING_READER ||
+            current_factorial.state == FACTORIAL_READING);
+}
+
+bool factorial_code_to_ibutton(const uint8_t* factorial_code, uint8_t code_len,
+                                uint8_t* out_id, uint8_t* out_len,
+                                key_protocol_t* out_proto) {
+    if (factorial_code == NULL || out_id == NULL || out_len == NULL || out_proto == NULL) {
+        return false;
+    }
+
+    if (code_len < 2 || code_len > 4) return false;
+
+    *out_proto = PROTOCOL_DS1990A;
+    *out_len = 8;
+    memset(out_id, 0, 8);
+
+    out_id[0] = 0x01;
+    out_id[1] = factorial_code[0];
+    if (code_len >= 2) out_id[2] = factorial_code[1];
+    if (code_len >= 3) out_id[3] = factorial_code[2];
+    if (code_len >= 4) out_id[4] = factorial_code[3];
+
+    uint8_t crc = 0;
+    for (int i = 0; i < 7; i++) {
+        uint8_t byte = out_id[i];
+        for (int j = 0; j < 8; j++) {
+            uint8_t mix = (crc ^ byte) & 0x01;
+            crc >>= 1;
+            if (mix) crc ^= 0x8C;
+            byte >>= 1;
+        }
+    }
+    out_id[7] = crc;
+
+    return true;
+}
+#endif
