@@ -211,9 +211,14 @@ static void handle_keys_post(AsyncWebServerRequest* request) {
         return;
     }
 
-    key_protocol_t protocol = PROTOCOL_DS1990A;
-    if (protocol_str == "Cyfral") protocol = PROTOCOL_CYFRAL;
+    key_protocol_t protocol = PROTOCOL_UNKNOWN;
+    if (protocol_str == "DS1990A") protocol = PROTOCOL_DS1990A;
+    else if (protocol_str == "Cyfral") protocol = PROTOCOL_CYFRAL;
     else if (protocol_str == "Metakom") protocol = PROTOCOL_METAKOM;
+    if (protocol == PROTOCOL_UNKNOWN) {
+        send_json(request, 400, "{\"error\":\"Неизвестный протокол\"}");
+        return;
+    }
 
     uint8_t id_bytes[IBUTTON_ID_MAX_BYTES] = {0};
     uint8_t id_len = 0;
@@ -320,9 +325,15 @@ static void handle_emulate_post(AsyncWebServerRequest* request) {
     String key_id = extract_string(body, keyid_start);
     String protocol_str = extract_string(body, protocol_start);
 
+    if (key_id.length() == 0 || key_id.length() > IBUTTON_ID_MAX_BYTES * 2 ||
+        (key_id.length() % 2) != 0) {
+        send_json(request, 400, "{\"error\":\"Некорректная длина ID\"}");
+        return;
+    }
+
     uint8_t id_bytes[IBUTTON_ID_MAX_BYTES] = {0};
     uint8_t id_len = 0;
-    for (size_t i = 0; i < key_id.length() && i < IBUTTON_ID_MAX_BYTES * 2; i += 2) {
+    for (size_t i = 0; i < key_id.length(); i += 2) {
         char hi_c = key_id[i];
         char lo_c = (i + 1 < key_id.length()) ? key_id[i + 1] : '0';
         auto hex_val = [](char c) -> uint8_t {
@@ -415,13 +426,28 @@ static void handle_write_post(AsyncWebServerRequest* request) {
             if (ch >= '0' && ch <= '9') return ch - '0';
             if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
             if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
-            return 0;
+            return 0xFF;
         };
-        id_bytes[id_len++] = (hex_val(hi_c) << 4) | hex_val(lo_c);
+        uint8_t hi = hex_val(hi_c);
+        uint8_t lo = hex_val(lo_c);
+        if (hi == 0xFF || lo == 0xFF) {
+            send_json(request, 400, "{\"error\":\"ID содержит не hex-символы\"}");
+            return;
+        }
+        id_bytes[id_len++] = (hi << 4) | lo;
     }
 
     if (id_len == 0) {
         send_json(request, 400, "{\"error\":\"Пустой ID ключа\"}");
+        return;
+    }
+
+    if (blank == BLANK_UNKNOWN) {
+        send_json(request, 400, "{\"error\":\"Неизвестный тип болванки\"}");
+        return;
+    }
+    if (writer_is_busy()) {
+        send_json(request, 503, "{\"error\":\"Устройство занято\"}");
         return;
     }
 
@@ -430,6 +456,9 @@ static void handle_write_post(AsyncWebServerRequest* request) {
         send_json(request, 503, "{\"error\":\"Устройство занято\"}");
         return;
     }
+
+    ui_write_select_blank(blank);
+    ui_show_screen(SCREEN_WRITE);
 
     // The main loop advances writer_update(); return immediately so the async
     // HTTP task is never blocked by the physical programming sequence.
