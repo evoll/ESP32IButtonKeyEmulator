@@ -450,7 +450,7 @@ static void read_timer_cb(lv_timer_t* timer) {
     if (current_screen != SCREEN_READ) return;
 
     ibutton_update();
-    key_read_result_t result = ibutton_get_last_result();
+    key_read_result_t result = ibutton_get_current_result();
 
     uint64_t now = millis();
 
@@ -706,8 +706,6 @@ static void emu_timer_cb(lv_timer_t* timer) {
     if (current_screen != SCREEN_EMULATE) return;
 
     if (emu_has_key()) {
-        emu_task();
-
         static bool blink_on = false;
         blink_on = !blink_on;
         lv_color_t c = blink_on ? lv_color_hex(0x00E676) : lv_color_hex(0x00C853);
