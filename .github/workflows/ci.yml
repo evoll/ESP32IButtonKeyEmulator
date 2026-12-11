@@ -18,6 +18,7 @@ on:
       - "site/**"
       - ".github/workflows/ci.yml"
       - ".github/workflows/release-firmware.yml"
+      - ".github/workflows/publish-pages.yml"
   pull_request:
     paths:
       - "app/**"
