@@ -149,16 +149,15 @@ void setup() {
     pinMode(TFT_BL, OUTPUT);
     digitalWrite(TFT_BL, TFT_BACKLIGHT_ON);
 
-    // Initialize touch (Freenove FT6336U capacitive controller).
-    // Probe the I2C address first: the driver's readByte() blocks forever if
-    // the controller does not answer, which would hang LVGL. Wire.begin() uses
-    // the pins passed to the FT6336U constructor, so it is safe to probe after
-    // calling begin() on the controller object's bus.
+    // Start the FT6336U bus using the pins assigned by the FNK0104B board.
+    // The device is optional; failed probing must never block the UI startup.
     Serial.println("Initializing FT6336U touch...");
-    touch_controller.begin();
+    Wire.begin(TOUCH_SDA, TOUCH_SCL);
+    Wire.setTimeOut(20);
     Wire.beginTransmission(0x38);
     touch_available = (Wire.endTransmission() == 0);
     if (touch_available) {
+        touch_controller.begin();
         Serial.println("Touch initialized");
     } else {
         Serial.println("FT6336U not detected — touch disabled, use the 5D Rocker");
