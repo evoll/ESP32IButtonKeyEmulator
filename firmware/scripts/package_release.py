@@ -50,6 +50,10 @@ def main() -> int:
     args = parser.parse_args()
 
     output = Path(args.output_dir).resolve()
+    if output in (ROOT, FIRMWARE_DIR) or ROOT not in output.parents:
+        raise RuntimeError(
+            "Output directory must be a dedicated subdirectory inside the repository"
+        )
     if output.exists():
         shutil.rmtree(output)
     output.mkdir(parents=True, exist_ok=True)
