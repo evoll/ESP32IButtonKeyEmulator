@@ -194,6 +194,6 @@ int key_storage_count() {
     int n=load_unlocked(scratch,KEY_STORAGE_MAX_KEYS);unlock_storage();return n;
 }
 uint32_t key_storage_next_index() {
-    if(!sd_available||!lock_storage())return 0;
+    if(!storage_available||!active_fs||!lock_storage())return 0;
     uint32_t n=next_unlocked();unlock_storage();return n;
 }
