@@ -46,7 +46,7 @@ export function BatteryIndicator() {
     return <Skeleton className="h-5 w-16" />;
   }
 
-  if (!data.isConnected) {
+  if (!data.isConnected || data.percentage == null) {
     return (
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground/60">
         <span className="relative inline-flex items-center justify-center">
