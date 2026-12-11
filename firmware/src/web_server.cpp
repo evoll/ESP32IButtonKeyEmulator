@@ -4,6 +4,7 @@
 #include "ibutton_reader.h"
 #include "ibutton_emulator.h"
 #include "ibutton_writer.h"
+#include "ui_screens.h"
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -54,6 +55,13 @@ static void handle_health(AsyncWebServerRequest* request) {
         wifi_ip,
         millis() / 1000);
     send_json(request, 200, json);
+}
+
+static void handle_read_start(AsyncWebServerRequest* request) {
+    // Clear the previous result so clients cannot mistake an old key for a new read.
+    ibutton_clear_last_result();
+    ui_show_screen(SCREEN_READ);
+    send_json(request, 200, "{\"success\":true,\"status\":\"reading\"}");
 }
 
 static void handle_read(AsyncWebServerRequest* request) {
@@ -481,6 +489,8 @@ void web_server_init() {
 
     server.on("/api/read", HTTP_GET, handle_read);
     server.on("/api/read", HTTP_OPTIONS, send_cors);
+    server.on("/api/read/start", HTTP_POST, handle_read_start);
+    server.on("/api/read/start", HTTP_OPTIONS, send_cors);
 
     server.on("/api/keys", HTTP_GET, handle_keys_get);
     server.on("/api/keys", HTTP_POST, [](AsyncWebServerRequest* request) {
