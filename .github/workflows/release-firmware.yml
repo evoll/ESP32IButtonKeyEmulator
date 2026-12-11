@@ -101,6 +101,7 @@ jobs:
           cp dist/firmware.bin dist/manifest.json dist/release.json _site/firmware/
           cp dist/firmware.bin _site/firmware.bin
           cp dist/flash-info.txt dist/SHA256SUMS _site/firmware/
+          touch _site/.nojekyll
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v5.0.0
