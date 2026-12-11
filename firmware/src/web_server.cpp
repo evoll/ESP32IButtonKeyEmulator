@@ -126,7 +126,12 @@ static void handle_keys_get(AsyncWebServerRequest* request) {
         return;
     }
 
-    key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
+    auto* entries = static_cast<key_storage_entry_t*>(
+        malloc(sizeof(key_storage_entry_t) * KEY_STORAGE_MAX_KEYS));
+    if (entries == nullptr) {
+        send_json(request, 503, "{\"error\":\"Недостаточно памяти\"}");
+        return;
+    }
     int count = key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
 
     String json = "[";
@@ -157,6 +162,7 @@ static void handle_keys_get(AsyncWebServerRequest* request) {
         json += "}";
     }
     json += "]";
+    free(entries);
     send_json(request, 200, json.c_str());
 }
 
@@ -166,7 +172,12 @@ static void handle_keys_recent(AsyncWebServerRequest* request) {
         return;
     }
 
-    key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
+    auto* entries = static_cast<key_storage_entry_t*>(
+        malloc(sizeof(key_storage_entry_t) * KEY_STORAGE_MAX_KEYS));
+    if (entries == nullptr) {
+        send_json(request, 503, "{\"error\":\"Недостаточно памяти\"}");
+        return;
+    }
     int count = key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
 
     for (int i = 0; i < count - 1; i++) {
@@ -206,6 +217,7 @@ static void handle_keys_recent(AsyncWebServerRequest* request) {
         json += "\"}";
     }
     json += "]";
+    free(entries);
     send_json(request, 200, json.c_str());
 }
 
@@ -284,15 +296,21 @@ static void handle_keys_post(AsyncWebServerRequest* request) {
         id_bytes[id_len++] = (hi << 4) | lo;
     }
 
-    bool ok = key_storage_save(name.c_str(), protocol, id_bytes, id_len);
+    const uint8_t expected_length = protocol == PROTOCOL_METAKOM ? 4 : 8;
+    if (id_len != expected_length) {
+        send_json(request, 400, "{\"error\":\"Длина ID не соответствует протоколу\"}");
+        return;
+    }
 
+    uint32_t saved_index = 0;
+    bool ok = key_storage_save(name.c_str(), protocol, id_bytes, id_len, &saved_index);
     if (!ok) {
-        send_json(request, 503, "{\"error\":\"SD-карта недоступна\"}");
+        send_json(request, 503, "{\"error\":\"Не удалось сохранить ключ на microSD\"}");
         return;
     }
 
     char id_str[32];
-    snprintf(id_str, sizeof(id_str), "idx_%lu", (unsigned long)(key_storage_next_index() - 1));
+    snprintf(id_str, sizeof(id_str), "idx_%lu", static_cast<unsigned long>(saved_index));
 
     char json[512];
     snprintf(json, sizeof(json),
@@ -306,13 +324,15 @@ static bool parse_key_index(const String& id_str, uint32_t* index_out) {
     String numeric = id_str.substring(4);
     if (numeric.length() == 0) return false;
 
-    for (size_t i = 0; i < numeric.length(); i++) {
-        if (numeric[i] < '0' || numeric[i] > '9') return false;
+    uint64_t parsed = 0;
+    for (size_t i = 0; i < numeric.length(); ++i) {
+        char ch = numeric[i];
+        if (ch < '0' || ch > '9') return false;
+        parsed = parsed * 10U + static_cast<uint32_t>(ch - '0');
+        if (parsed > UINT32_MAX) return false;
     }
-
-    long parsed = numeric.toInt();
-    if (parsed <= 0) return false;
-    *index_out = (uint32_t)parsed;
+    // idx_0 is valid for compatibility with databases created by early builds.
+    *index_out = static_cast<uint32_t>(parsed);
     return true;
 }
 
@@ -323,31 +343,31 @@ static void handle_keys_get_one(AsyncWebServerRequest* request) {
         send_json(request, 400, "{\"error\":\"Некорректный ID записи\"}");
         return;
     }
-
-    key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
+    auto* entries = static_cast<key_storage_entry_t*>(
+        malloc(sizeof(key_storage_entry_t) * KEY_STORAGE_MAX_KEYS));
+    if (entries == nullptr) {
+        send_json(request, 503, "{\"error\":\"Недостаточно памяти\"}");
+        return;
+    }
     int count = key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
-
-    for (int i = 0; i < count; i++) {
+    for (int i = 0; i < count; ++i) {
         if (entries[i].index == idx) {
             char id_hex[IBUTTON_ID_MAX_BYTES * 2 + 1] = {0};
             char* p = id_hex;
-            for (uint8_t j = 0; j < entries[i].id_length; j++) {
-                p += sprintf(p, "%02X", entries[i].id[j]);
-            }
-
+            for (uint8_t j = 0; j < entries[i].id_length; j++) p += sprintf(p, "%02X", entries[i].id[j]);
             char json[512];
             snprintf(json, sizeof(json),
                 "{\"id\":\"idx_%lu\",\"name\":\"%s\",\"protocol\":\"%s\",\"keyId\":\"%s\"}",
-                (unsigned long)entries[i].index, entries[i].name,
+                static_cast<unsigned long>(entries[i].index), entries[i].name,
                 protocol_to_string(entries[i].protocol), id_hex);
+            free(entries);
             send_json(request, 200, json);
             return;
         }
     }
-
+    free(entries);
     send_json(request, 404, "{\"error\":\"Ключ не найден\"}");
 }
-
 static void handle_keys_delete(AsyncWebServerRequest* request) {
     if (!key_storage_available()) {
         send_json(request, 503, "{\"error\":\"SD-карта недоступна\"}");
@@ -429,6 +449,12 @@ static void handle_emulate_post(AsyncWebServerRequest* request) {
     else if (protocol_str == "Metakom") protocol = PROTOCOL_METAKOM;
     if (protocol == PROTOCOL_UNKNOWN) {
         send_json(request, 400, "{\"error\":\"Неизвестный протокол\"}");
+        return;
+    }
+
+    const uint8_t expected_id_length = protocol == PROTOCOL_METAKOM ? 4 : 8;
+    if (id_len != expected_id_length) {
+        send_json(request, 400, "{\"error\":\"Длина ID не соответствует протоколу\"}");
         return;
     }
 
@@ -536,8 +562,14 @@ static void handle_write_post(AsyncWebServerRequest* request) {
         return;
     }
 
-    if (blank == BLANK_UNKNOWN) {
-        send_json(request, 400, "{\"error\":\"Неизвестный тип болванки\"}");
+    const blank_info_t* blank_info = blank_type_get_info(blank);
+    const uint8_t expected_id_length = protocol == PROTOCOL_METAKOM ? 4 : 8;
+    if (blank_info == nullptr || blank_info->protocol != protocol) {
+        send_json(request, 400, "{\"error\":\"Тип болванки не соответствует протоколу\"}");
+        return;
+    }
+    if (id_len != expected_id_length) {
+        send_json(request, 400, "{\"error\":\"Длина ID не соответствует протоколу\"}");
         return;
     }
     bool accepted = false;
