@@ -51,6 +51,8 @@ jobs:
         run: npm ci
       - name: Lint and typecheck
         run: npm run check
+      - name: Validate backlog
+        run: npm run check:backlog
       - name: Production build
         run: npm run build
 
