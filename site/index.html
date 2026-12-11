@@ -92,7 +92,8 @@
           <span slot="not-allowed" class="install-message error">Для прошивки откройте страницу по HTTPS и разрешите доступ к последовательному порту.</span>
           <span slot="shortcuts" class="install-message">Плата должна быть подключена напрямую через USB.</span>
         </esp-web-install-button>
-        <a class="manual-link" href="https://github.com/evoll/ESP32IButtonKeyEmulator/releases/latest/download/firmware.bin">Скачать firmware.bin вручную ↗</a>
+        <a class="manual-link" href="firmware.bin" download>Скачать firmware.bin вручную ↗</a>
+        <p class="checksum" id="checksum"></p>
         <p class="installer-note">Прошивка заменяет содержимое Flash-памяти. Убедитесь, что выбрана плата ESP32-S3 FNK0104B. Данные на физической microSD-карте не затрагиваются.</p>
       </div>
     </section>
@@ -125,9 +126,13 @@
       .then((response) => response.ok ? response.json() : Promise.reject())
       .then((release) => {
         document.getElementById("version").textContent = release.version || "Стабильная версия";
+        const sizeMb = (release.imageSize / 1024 / 1024).toFixed(2);
+        document.getElementById("checksum").textContent =
+          "Образ " + sizeMb + " MiB · SHA-256 " + release.sha256;
       })
       .catch(() => {
         document.getElementById("version").textContent = "Актуальный релиз";
+        document.getElementById("checksum").textContent = "Контрольная сумма появится после публикации сборки.";
       });
   </script>
 </body>
