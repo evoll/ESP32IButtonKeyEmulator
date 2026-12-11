@@ -117,14 +117,14 @@ bool key_storage_init() {
     const bool pins_ok=SD_MMC.setPins(SD_CLK,SD_CMD,SD_D0,SD_D1,SD_D2,SD_D3);
     if(pins_ok && SD_MMC.begin("/sdcard",false,false,20000000,5) && SD_MMC.cardType()!=CARD_NONE) {
         active_fs=&SD_MMC; using_sd_storage=true;
-        Serial.printf("Storage backend: microSD, size: %llu MB\\n", SD_MMC.cardSize()/(1024ULL*1024ULL));
+        Serial.printf("Storage backend: microSD, size: %llu MB\n", SD_MMC.cardSize()/(1024ULL*1024ULL));
     } else {
         SD_MMC.end();
         Serial.println("microSD unavailable; trying internal flash (LittleFS)");
         // Format the dedicated internal partition on first use if it is blank or invalid.
         if(LittleFS.begin(true,"/littlefs",10,"storage")) {
             active_fs=&LittleFS;
-            Serial.printf("Storage backend: internal flash LittleFS, total=%u, used=%u bytes\\n", (unsigned)LittleFS.totalBytes(), (unsigned)LittleFS.usedBytes());
+            Serial.printf("Storage backend: internal flash LittleFS, total=%u, used=%u bytes\n", (unsigned)LittleFS.totalBytes(), (unsigned)LittleFS.usedBytes());
         }
     }
     if(!active_fs) { Serial.println("No persistent key storage available"); unlock_storage(); return false; }
