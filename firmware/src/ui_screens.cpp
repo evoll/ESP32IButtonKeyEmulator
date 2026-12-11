@@ -220,9 +220,13 @@ static void custom_kb_event_cb(lv_event_t* e) {
 }
 
 static lv_obj_t* ui_create_keyboard(lv_obj_t* parent, lv_obj_t* textarea) {
-    lv_obj_t* kb = lv_btnmatrix_create(parent);
-    lv_obj_set_size(kb, 320, 100);
-    lv_obj_align(kb, LV_ALIGN_BOTTOM_MID, 0, 0);
+    // The keyboard must be independent of screen content: placing it on the
+    // top layer prevents lists, dialogs and screen objects from covering it.
+    // Screen transitions explicitly hide the active keyboard.
+    (void)parent;
+    lv_obj_t* kb = lv_btnmatrix_create(lv_layer_top());
+    lv_obj_set_size(kb, 320, 112);
+    lv_obj_align(kb, LV_ALIGN_BOTTOM_MID, 0, -2);
     lv_btnmatrix_set_map(kb, kb_en_lower_map);
     lv_obj_set_style_text_font(kb, &lv_font_montserrat_12, 0);
     lv_obj_add_flag(kb, LV_OBJ_FLAG_HIDDEN);
@@ -255,12 +259,12 @@ static lv_obj_t* ui_create_keyboard(lv_obj_t* parent, lv_obj_t* textarea) {
         const char** map = kb_get_map(st->is_ru, st->is_upper);
         lv_btnmatrix_set_map(k, map);
         lv_obj_clear_flag(k, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_move_foreground(k);
     }, LV_EVENT_FOCUSED, kb);
 
-    lv_obj_add_event_cb(textarea, [](lv_event_t* e) {
-        lv_obj_t* k = (lv_obj_t*)lv_event_get_user_data(e);
-        lv_obj_add_flag(k, LV_OBJ_FLAG_HIDDEN);
-    }, LV_EVENT_DEFOCUSED, kb);
+    // Do not hide on TEXTAREA DEFOCUSED: tapping a key moves focus away from
+    // the textarea in LVGL, but the keyboard must remain open for more input.
+    // It is closed only by explicit OK/Enter or by the screen's close handler.
 
     return kb;
 }
