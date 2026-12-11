@@ -167,6 +167,46 @@
       flashButton.className = "button primary install-button";
       flashButton.innerHTML = 'Прошить устройство <span>→</span>';
       flashButton.hidden = true;
+
+      // Reuse the port selected by the connection step. ESP Web Tools
+      // requests a port internally, so supply the already-authorized port
+      // for that one request and immediately restore the native API.
+      flashButton.addEventListener("click", () => {
+        if (!selectedPort) {
+          setDeviceStatus(false, "Устройство не подключено", "Сначала подключите плату и выберите USB-порт.");
+          return;
+        }
+
+        const serialApi = navigator.serial;
+        const ownDescriptor = Object.getOwnPropertyDescriptor(serialApi, "requestPort");
+        let restored = false;
+        const restoreRequestPort = () => {
+          if (restored) return;
+          restored = true;
+          if (ownDescriptor) {
+            Object.defineProperty(serialApi, "requestPort", ownDescriptor);
+          } else {
+            delete serialApi.requestPort;
+          }
+        };
+
+        try {
+          Object.defineProperty(serialApi, "requestPort", {
+            configurable: true,
+            value: async () => {
+              restoreRequestPort();
+              return selectedPort;
+            }
+          });
+          // Restore even if the installer activation handler does not run.
+          window.setTimeout(restoreRequestPort, 1000);
+        } catch (error) {
+          restoreRequestPort();
+          console.error("Could not reuse the selected serial port:", error);
+          setDeviceStatus(true, "Устройство подключено", "Не удалось передать выбранный порт установщику. Обновите страницу и повторите подключение.");
+        }
+      });
+
       installer.appendChild(flashButton);
 
       const unsupported = document.createElement("span");
@@ -209,7 +249,7 @@
         });
         const info = port.getInfo ? port.getInfo() : {};
         const usbLabel = info.usbVendorId ? "USB VID " + info.usbVendorId.toString(16).padStart(4, "0").toUpperCase() : "Последовательный порт выбран";
-        setDeviceStatus(true, "Устройство подключено", usbLabel + ". Теперь нажмите «Прошить устройство». В диалоге ESP Web Tools выберите этот же порт.");
+        setDeviceStatus(true, "Устройство подключено", usbLabel + ". Нажмите «Прошить устройство» — установщик автоматически использует выбранный порт без повторного запроса.");
       } catch (error) {
         if (error && error.name === "NotFoundError") {
           setDeviceStatus(false, "Порт не выбран", "Выбор порта отменён. Нажмите кнопку подключения, чтобы повторить.");
