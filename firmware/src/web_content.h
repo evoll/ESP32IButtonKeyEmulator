@@ -342,6 +342,12 @@ body{background:#f8f9fb;color:#111827;font-family:Inter,system-ui,-apple-system,
 #page-read .card,#page-write .reference-write-card{margin-left:auto;margin-right:auto}
 @media(max-width:700px){#page-read:before,#page-write:before{font-size:26px}#page-read:after,#page-write:after{font-size:14px}}
 
+
+#page-read:after,#page-write:after{display:none}
+#page-read .card:before,#page-write .reference-write-card:before{display:block;color:#647493;font-size:14px;line-height:1.55;margin:0 auto 22px;max-width:620px}
+#page-read .card:before{content:"Подключите iButton-ключ к контактам 1-Wire — устройство автоматически определит протокол и считает ID. Результат можно сохранить в библиотеку."}
+#page-write .reference-write-card:before{content:"Скопируйте ID считанного ключа на чистую перезаписываемую таблетку iButton."}
+
 </style>
 </head>
 <body>
