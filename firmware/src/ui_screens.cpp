@@ -1998,3 +1998,596 @@ void ui_create_write_screen() {
 void ui_create_library_screen() {
     if (library_screen != nullptr) {
         lv_obj_clean(library_screen);
+    } else {
+        library_screen = lv_obj_create(nullptr);
+        lv_obj_set_style_bg_color(library_screen, lv_color_hex(0xFFFFFF), 0);
+    }
+
+    configure_screen_root(library_screen);
+
+    lv_obj_t* back = create_back_button(library_screen);
+    (void)back;
+
+    lv_obj_t* title = lv_label_create(library_screen);
+    lv_label_set_text(title, ui_translate("Библиотека ключей"));
+    lv_obj_set_style_text_font(title, &ui_font_cyrillic_20, 0);
+    lv_obj_set_style_text_color(title, lv_color_hex(0x1A237E), 0);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 8);
+
+    library_status_label = lv_label_create(library_screen);
+    lv_label_set_text(library_status_label, ui_translate("Загрузка..."));
+    lv_obj_set_style_text_font(library_status_label, &ui_font_cyrillic_12, 0);
+    lv_obj_set_style_text_color(library_status_label, lv_color_hex(0x9E9E9E), 0);
+    lv_obj_align(library_status_label, LV_ALIGN_TOP_MID, 0, 36);
+
+    library_search_textarea = lv_textarea_create(library_screen);
+    lv_obj_set_size(library_search_textarea, 280, 34);
+    lv_obj_align(library_search_textarea, LV_ALIGN_TOP_MID, 0, 60);
+    lv_textarea_set_placeholder_text(library_search_textarea, ui_translate("Поиск по названию..."));
+    lv_textarea_set_one_line(library_search_textarea, true);
+    lv_obj_set_style_radius(library_search_textarea, 6, 0);
+    lv_obj_add_event_cb(library_search_textarea, library_search_handler, LV_EVENT_VALUE_CHANGED, nullptr);
+    if (!settings_search) {
+        lv_obj_add_flag(library_search_textarea, LV_OBJ_FLAG_HIDDEN);
+    }
+
+    library_search_keyboard = ui_create_keyboard(library_screen, library_search_textarea);
+
+    library_list = lv_obj_create(library_screen);
+    lv_obj_set_size(library_list, 300, 130);
+    lv_obj_align(library_list, LV_ALIGN_TOP_MID, 0, 102);
+    lv_obj_set_style_bg_color(library_list, lv_color_hex(0xFAFAFA), 0);
+    lv_obj_set_style_border_width(library_list, 0, 0);
+    lv_obj_set_style_radius(library_list, 8, 0);
+    lv_obj_set_style_pad_all(library_list, 2, 0);
+    lv_obj_set_scrollbar_mode(library_list, LV_SCROLLBAR_MODE_AUTO);
+
+    lv_obj_t* empty_lbl = lv_label_create(library_list);
+    lv_label_set_text(empty_lbl, ui_translate("Библиотека пуста.\nСохраните ключ через экран чтения."));
+    lv_obj_set_style_text_font(empty_lbl, &ui_font_cyrillic_14, 0);
+    lv_obj_set_style_text_color(empty_lbl, lv_color_hex(0x9E9E9E), 0);
+    lv_obj_align(empty_lbl, LV_ALIGN_CENTER, 0, 0);
+    library_empty_label = empty_lbl;
+
+    if (!key_storage_available()) {
+        lv_label_set_text(library_status_label, ui_translate("Хранилище недоступно"));
+        lv_obj_set_style_text_color(library_status_label, lv_color_hex(0xC62828), 0);
+    } else {
+        ui_library_refresh();
+    }
+}
+
+// ─── Save key screen creation ────────────────────────────────────
+
+void ui_create_save_key_screen() {
+    if (save_key_screen != nullptr) {
+        lv_obj_clean(save_key_screen);
+    } else {
+        save_key_screen = lv_obj_create(nullptr);
+        lv_obj_set_style_bg_color(save_key_screen, lv_color_hex(0xFFFFFF), 0);
+    }
+
+    configure_screen_root(save_key_screen);
+
+    lv_obj_t* back = lv_btn_create(save_key_screen);
+    lv_obj_set_size(back, 50, 36);
+    lv_obj_set_pos(back, 4, 4);
+    lv_obj_set_style_bg_color(back, lv_color_hex(0x555555), 0);
+    lv_obj_set_style_radius(back, 6, 0);
+    lv_obj_t* back_lbl = lv_label_create(back);
+    lv_label_set_text(back_lbl, LV_SYMBOL_LEFT);
+    lv_obj_center(back_lbl);
+    lv_obj_add_event_cb(back, save_cancel_handler, LV_EVENT_CLICKED, nullptr);
+
+    lv_obj_t* title = lv_label_create(save_key_screen);
+    lv_label_set_text(title, ui_translate("Сохранить ключ"));
+    lv_obj_set_style_text_font(title, &ui_font_cyrillic_20, 0);
+    lv_obj_set_style_text_color(title, lv_color_hex(0x1A237E), 0);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 8);
+
+    save_protocol_label = lv_label_create(save_key_screen);
+    lv_label_set_text(save_protocol_label, ui_translate(""));
+    lv_obj_set_style_text_font(save_protocol_label, &ui_font_cyrillic_14, 0);
+    lv_obj_set_style_text_color(save_protocol_label, lv_color_hex(0x757575), 0);
+    lv_obj_align(save_protocol_label, LV_ALIGN_TOP_LEFT, 8, 46);
+
+    save_id_label = lv_label_create(save_key_screen);
+    lv_label_set_text(save_id_label, ui_translate(""));
+    lv_obj_set_style_text_font(save_id_label, &ui_font_cyrillic_14, 0);
+    lv_obj_set_style_text_color(save_id_label, lv_color_hex(0x1A237E), 0);
+    lv_obj_align(save_id_label, LV_ALIGN_TOP_LEFT, 8, 64);
+
+    lv_obj_t* name_lbl = lv_label_create(save_key_screen);
+    lv_label_set_text(name_lbl, ui_translate("Название:"));
+    lv_obj_set_style_text_font(name_lbl, &ui_font_cyrillic_12, 0);
+    lv_obj_set_style_text_color(name_lbl, lv_color_hex(0x424242), 0);
+    lv_obj_align(name_lbl, LV_ALIGN_TOP_LEFT, 8, 88);
+
+    save_name_textarea = lv_textarea_create(save_key_screen);
+    lv_obj_set_size(save_name_textarea, 300, 36);
+    lv_obj_align(save_name_textarea, LV_ALIGN_TOP_LEFT, 8, 106);
+    lv_textarea_set_placeholder_text(save_name_textarea, ui_translate("Введите название ключа"));
+    lv_textarea_set_one_line(save_name_textarea, true);
+    lv_obj_set_style_radius(save_name_textarea, 6, 0);
+    lv_obj_set_style_border_color(save_name_textarea, lv_color_hex(0x1565C0), 0);
+    lv_obj_set_style_border_width(save_name_textarea, 2, 0);
+    lv_obj_set_style_bg_color(save_name_textarea, lv_color_hex(0xF5F5F5), 0);
+
+    lv_obj_t* save_btn = lv_btn_create(save_key_screen);
+    lv_obj_set_size(save_btn, 120, 36);
+    lv_obj_align(save_btn, LV_ALIGN_BOTTOM_MID, 0, -54);
+    lv_obj_set_style_bg_color(save_btn, lv_color_hex(0x2E7D32), 0);
+    lv_obj_set_style_radius(save_btn, 8, 0);
+
+    lv_obj_t* save_btn_lbl = lv_label_create(save_btn);
+    lv_label_set_text(save_btn_lbl, ui_translate("Сохранить"));
+    lv_obj_center(save_btn_lbl);
+    lv_obj_add_event_cb(save_btn, save_confirm_handler, LV_EVENT_CLICKED, nullptr);
+
+    save_status_label = lv_label_create(save_key_screen);
+    lv_label_set_text(save_status_label, ui_translate(""));
+    lv_obj_set_style_text_font(save_status_label, &ui_font_cyrillic_12, 0);
+    lv_obj_align(save_status_label, LV_ALIGN_BOTTOM_MID, 0, -36);
+
+    save_keyboard = ui_create_keyboard(save_key_screen, save_name_textarea);
+    lv_obj_add_event_cb(save_keyboard, [](lv_event_t* e) {
+        save_confirm_handler(nullptr);
+    }, LV_EVENT_READY, nullptr);
+    if (!settings_keyboard) {
+        custom_kb_state_t* st = (custom_kb_state_t*)lv_obj_get_user_data(save_keyboard);
+        if (st) st->enabled = false;
+    }
+
+    if (pending_save_key.valid) {
+        char buf[48];
+        snprintf(buf, sizeof(buf), "Протокол: %s", protocol_to_string(pending_save_key.protocol));
+        lv_label_set_text(save_protocol_label, buf);
+
+        snprintf(buf, sizeof(buf), "ID: %s", pending_save_key.id_str);
+        lv_label_set_text(save_id_label, buf);
+    }
+}
+
+// ─── Blank Select Screen ──────────────────────────────────────────
+
+void ui_create_blank_select_screen() {
+    if (blank_select_screen != nullptr) {
+        lv_obj_clean(blank_select_screen);
+    } else {
+        blank_select_screen = lv_obj_create(nullptr);
+        lv_obj_set_style_bg_color(blank_select_screen, lv_color_hex(0xFFFFFF), 0);
+    }
+
+    configure_screen_root(blank_select_screen);
+
+    lv_obj_t* back = create_back_button(blank_select_screen);
+    lv_obj_add_event_cb(back, back_button_handler, LV_EVENT_CLICKED, nullptr);
+
+    lv_obj_t* title = lv_label_create(blank_select_screen);
+    lv_label_set_text(title, ui_translate("Выбор типа болванки"));
+    lv_obj_set_style_text_font(title, &ui_font_cyrillic_20, 0);
+    lv_obj_set_style_text_color(title, lv_color_hex(0x1A237E), 0);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 8);
+
+    lv_obj_t* list = lv_obj_create(blank_select_screen);
+    lv_obj_set_size(list, 300, 190);
+    lv_obj_align(list, LV_ALIGN_CENTER, 0, 10);
+    lv_obj_set_style_bg_color(list, lv_color_hex(0xFAFAFA), 0);
+    lv_obj_set_style_border_width(list, 0, 0);
+    lv_obj_set_style_radius(list, 8, 0);
+    lv_obj_set_style_pad_all(list, 2, 0);
+    lv_obj_set_scrollbar_mode(list, LV_SCROLLBAR_MODE_AUTO);
+
+    key_read_result_t last_key = ibutton_get_last_result();
+    key_protocol_t key_proto = last_key.valid ? last_key.protocol : PROTOCOL_UNKNOWN;
+
+    int y_offset = 4;
+    const int row_h = 28;
+
+    for (int i = 0; i < BLANK_COUNT; i++) {
+        blank_type_t bt = (blank_type_t)i;
+        const blank_info_t* info = blank_type_get_info(bt);
+        if (info == NULL) continue;
+
+        bool compatible = (key_proto == PROTOCOL_UNKNOWN) ||
+                          (info->protocol == key_proto) ||
+                          (info->protocol == PROTOCOL_DS1990A && key_proto == PROTOCOL_DS1990A);
+
+        lv_obj_t* btn = lv_btn_create(list);
+        lv_obj_set_size(btn, 288, row_h - 2);
+        lv_obj_set_pos(btn, 4, y_offset);
+        lv_obj_set_style_bg_color(btn, compatible ? lv_color_hex(0xE8EAF6) : lv_color_hex(0xF5F5F5), 0);
+        lv_obj_set_style_bg_color(btn, lv_color_hex(0xC5CAE9), LV_STATE_PRESSED);
+        lv_obj_set_style_radius(btn, 4, 0);
+        lv_obj_set_style_text_color(btn, compatible ? lv_color_hex(0x1A237E) : lv_color_hex(0x9E9E9E), 0);
+
+        char label_buf[64];
+        snprintf(label_buf, sizeof(label_buf), "%s%s",
+                 info->name,
+                 compatible ? "" : " (несовместима)");
+
+        lv_obj_t* lbl = lv_label_create(btn);
+        lv_label_set_text(lbl, label_buf);
+        lv_obj_set_style_text_font(lbl, &ui_font_cyrillic_12, 0);
+        lv_obj_align(lbl, LV_ALIGN_LEFT_MID, 6, 0);
+
+        lv_obj_add_event_cb(btn, write_blank_select_handler, LV_EVENT_CLICKED, (void*)(uintptr_t)bt);
+
+        y_offset += row_h;
+    }
+
+    lv_obj_set_height(list, y_offset + 4);
+}
+
+// ─── Settings screen ──────────────────────────────────────────────
+
+static void settings_language_changed(lv_event_t* e) {
+    lv_obj_t* dd = (lv_obj_t*)lv_event_get_target(e);
+    settings_language_en = (lv_dropdown_get_selected(dd) == 1);
+    save_settings();
+    // Rebuild the current screen immediately so the language selection is retained.
+    ui_create_main_menu();
+    ui_create_read_screen();
+    ui_create_emulate_screen();
+    ui_create_write_screen();
+    ui_create_library_screen();
+    ui_create_save_key_screen();
+    ui_create_blank_select_screen();
+    ui_create_settings_screen();
+    lv_scr_load(settings_screen);
+}
+
+void ui_create_settings_screen() {
+    if (settings_screen != nullptr) {
+        lv_obj_clean(settings_screen);
+    } else {
+        settings_screen = lv_obj_create(nullptr);
+        lv_obj_set_style_bg_color(settings_screen, lv_color_hex(0xFFFFFF), 0);
+    }
+
+    configure_screen_root(settings_screen);
+
+    lv_obj_t* back = create_back_button(settings_screen);
+    (void)back;
+
+    lv_obj_t* title = lv_label_create(settings_screen);
+    lv_label_set_text(title, settings_language_en ? "Settings" : "Настройки");
+    lv_obj_set_style_text_font(title, &ui_font_cyrillic_20, 0);
+    lv_obj_set_style_text_color(title, lv_color_hex(0x1A237E), 0);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 8);
+
+    lv_obj_t* language_label = lv_label_create(settings_screen);
+    lv_label_set_text(language_label, settings_language_en ? "Interface language" : "Язык интерфейса");
+    lv_obj_set_style_text_font(language_label, &ui_font_cyrillic_14, 0);
+    lv_obj_align(language_label, LV_ALIGN_TOP_LEFT, 12, 48);
+
+    lv_obj_t* language_dropdown = lv_dropdown_create(settings_screen);
+    lv_dropdown_set_options(language_dropdown, "Русский\nEnglish");
+    lv_dropdown_set_selected(language_dropdown, settings_language_en ? 1 : 0);
+    lv_obj_set_size(language_dropdown, 110, 34);
+    lv_obj_align(language_dropdown, LV_ALIGN_TOP_RIGHT, -12, 43);
+    lv_obj_add_event_cb(language_dropdown, settings_language_changed, LV_EVENT_VALUE_CHANGED, nullptr);
+
+    create_settings_toggle_row(settings_screen,
+        settings_language_en ? "Battery indicator" : "Индикатор батареи",
+        settings_language_en ? "Show battery level on all screens" : "Показывать уровень заряда на всех экранах",
+        settings_battery, 0, 82);
+
+    create_settings_toggle_row(settings_screen,
+        settings_language_en ? "Search field" : "Строка поиска",
+        settings_language_en ? "Show search in library and dialogs" : "Показывать поиск в библиотеке и модальных окнах",
+        settings_search, 1, 132);
+
+    create_settings_toggle_row(settings_screen,
+        settings_language_en ? "Virtual keyboard" : "Экранная клавиатура",
+        settings_language_en ? "Show the on-screen text keyboard" : "Показывать клавиатуру для ввода текста",
+        settings_keyboard, 2, 182);
+}
+
+// ─── Battery indicator functions ───────────────────────────────────
+// ─── Battery indicator functions ───────────────────────────────────
+
+static void battery_timer_cb(lv_timer_t* timer) {
+    (void)timer;
+
+    int pct = read_battery_percentage();
+    if (pct == battery_last_pct) return;
+    battery_last_pct = pct;
+
+    char buf[16];
+    snprintf(buf, sizeof(buf), "%d%%", pct);
+    lv_label_set_text(battery_label, buf);
+
+    lv_color_t color;
+    if (pct <= 20) {
+        color = lv_color_hex(0xEF5350);
+    } else if (pct <= 50) {
+        color = lv_color_hex(0xFF9800);
+    } else {
+        color = lv_color_hex(0xFFFFFF);
+    }
+    lv_obj_set_style_text_color(battery_label, color, 0);
+}
+
+// ─── Focus navigation (5D Rocker joystick) ────────────────────────
+// Grid-based focus navigation. Each screen exposes a set of focusable
+// buttons organised as a grid (rows × cols). Visible buttons that share a
+// horizontal band form a row and are ordered into columns left→right, so
+// every button receives an explicit (row, col) coordinate. The joystick
+// moves the highlight between grid cells (up/down stay in the same column,
+// left/right stay in the same row); pressing the center activates the
+// focused button. The focused button is highlighted with a coloured border.
+// A focusable widget is recognised by LVGL's SCROLL_ON_FOCUS flag combined
+// with SCROLLABLE being cleared (lv_btn / lv_switch).
+
+#define FOCUS_MAX 48
+#define FOCUS_ROW_BAND 16  // vertical tolerance (px) used to group a row
+
+typedef struct {
+    lv_obj_t* obj;
+    int row;
+    int col;
+} focus_item_t;
+
+static focus_item_t focus_items[FOCUS_MAX];
+static int focus_count = 0;
+static int focus_index = -1;
+
+static bool focus_is_button(lv_obj_t* obj) {
+    return obj != nullptr &&
+           lv_obj_has_flag(obj, LV_OBJ_FLAG_SCROLL_ON_FOCUS) &&
+           !lv_obj_has_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+}
+
+static void focus_clear_highlight() {
+    if (focus_index >= 0 && focus_index < focus_count) {
+        lv_obj_clear_state(focus_items[focus_index].obj, LV_STATE_FOCUSED);
+    }
+    focus_index = -1;
+}
+
+static void focus_apply(int index) {
+    if (focus_count == 0) { focus_index = -1; return; }
+    focus_clear_highlight();
+    if (index < 0) index = 0;
+    if (index >= focus_count) index = focus_count - 1;
+    focus_index = index;
+    lv_obj_add_state(focus_items[focus_index].obj, LV_STATE_FOCUSED);
+}
+
+static void focus_collect(lv_obj_t* parent, lv_obj_t* out[], int* n) {
+    uint32_t cnt = lv_obj_get_child_cnt(parent);
+    for (uint32_t i = 0; i < cnt; i++) {
+        lv_obj_t* child = lv_obj_get_child(parent, i);
+        if (focus_is_button(child) && !lv_obj_has_flag(child, LV_OBJ_FLAG_HIDDEN)) {
+            // Skip buttons nested inside another button (e.g. per-row
+            // "Записать"/delete inside a library row) to keep focus flat.
+            if (!focus_is_button(lv_obj_get_parent(child))) {
+                if (*n < FOCUS_MAX) out[(*n)++] = child;
+            }
+        }
+        focus_collect(child, out, n);
+    }
+}
+
+void ui_focus_rebuild() {
+    focus_clear_highlight();
+    focus_count = 0;
+
+    lv_obj_t* gathered[FOCUS_MAX];
+    int n = 0;
+    lv_obj_t* scr = lv_scr_act();
+    if (scr != nullptr) focus_collect(scr, gathered, &n);
+
+    if (n == 0) { focus_index = -1; return; }
+
+    // Sort collected buttons by grid position: top→bottom (y center), and
+    // for equal rows left→right (x center). Stable so dynamic lists keep order.
+    for (int i = 0; i < n - 1; i++) {
+        for (int j = 0; j < n - i - 1; j++) {
+            lv_area_t a1, a2;
+            lv_obj_get_coords(gathered[j], &a1);
+            lv_obj_get_coords(gathered[j + 1], &a2);
+            int cy1 = a1.y1 + (a1.y2 - a1.y1) / 2;
+            int cy2 = a2.y1 + (a2.y2 - a2.y1) / 2;
+            int cx1 = a1.x1 + (a1.x2 - a1.x1) / 2;
+            int cx2 = a2.x1 + (a2.x2 - a2.x1) / 2;
+            if (cy1 > cy2 || (cy1 == cy2 && cx1 > cx2)) {
+                lv_obj_t* tmp = gathered[j];
+                gathered[j] = gathered[j + 1];
+                gathered[j + 1] = tmp;
+            }
+        }
+    }
+
+    // Assign grid rows by clustering y-centers that fall within a band, then
+    // assign columns left→right within each row (preserved by the sort).
+    int row = 0;
+    int row_cy = 0;
+    int col_counter[FOCUS_MAX] = {0};
+    for (int i = 0; i < n; i++) {
+        lv_area_t a;
+        lv_obj_get_coords(gathered[i], &a);
+        int cy = a.y1 + (a.y2 - a.y1) / 2;
+        if (i == 0) {
+            row_cy = cy;
+        } else if (cy - row_cy > FOCUS_ROW_BAND) {
+            row++;
+            row_cy = cy;
+        }
+        focus_items[focus_count].obj = gathered[i];
+        focus_items[focus_count].row = row;
+        focus_items[focus_count].col = col_counter[row]++;
+        focus_count++;
+
+        lv_obj_set_style_border_width(gathered[i], 3, LV_STATE_FOCUSED);
+        lv_obj_set_style_border_color(gathered[i], lv_color_hex(0xFFC107), LV_STATE_FOCUSED);
+        lv_obj_set_style_border_opa(gathered[i], LV_OPA_COVER, LV_STATE_FOCUSED);
+    }
+
+    focus_apply(0);
+}
+
+void ui_joystick_move(int dir) {
+    if (focus_count == 0 || focus_index < 0) {
+        ui_focus_rebuild();
+    }
+    if (focus_count == 0 || focus_index < 0) return;
+
+    int cur_row = focus_items[focus_index].row;
+    int cur_col = focus_items[focus_index].col;
+
+    int best = -1;
+    int best_score = 0x7fffffff;
+    for (int i = 0; i < focus_count; i++) {
+        if (i == focus_index) continue;
+        int dr = focus_items[i].row - cur_row;
+        int dc = focus_items[i].col - cur_col;
+        int score = 0x7fffffff;
+
+        switch (dir) {
+            case 0: if (dr < 0) score = (-dr) * 8 + (dc < 0 ? -dc : dc); break;  // up
+            case 1: if (dr > 0) score = dr * 8 + (dc < 0 ? -dc : dc); break;     // down
+            case 2: if (dc < 0) score = (-dc) * 8 + (dr < 0 ? -dr : dr); break;  // left
+            case 3: if (dc > 0) score = dc * 8 + (dr < 0 ? -dr : dr); break;     // right
+            default: return;
+        }
+        if (score < best_score) { best_score = score; best = i; }
+    }
+
+    if (best >= 0) {
+        focus_apply(best);
+    }
+}
+
+void ui_joystick_activate() {
+    if (focus_index < 0 || focus_index >= focus_count) return;
+    lv_event_send(focus_items[focus_index].obj, LV_EVENT_CLICKED, nullptr);
+}
+
+void ui_joystick_reset() {
+    // Cancel any running operation (emulation, write)
+    if (emu_has_key()) emu_clear_key();
+    if (writer_is_busy()) writer_reset();
+    if (current_screen != SCREEN_MAIN_MENU) {
+        ui_show_screen(SCREEN_MAIN_MENU);
+    }
+}
+
+// ─── UI init ──────────────────────────────────────────────────────
+
+void ui_init() {
+    load_settings();
+
+    // Verify that the generated font exposes both Latin and Cyrillic glyphs.
+    lv_font_glyph_dsc_t latin_glyph = {};
+    lv_font_glyph_dsc_t cyrillic_glyph = {};
+    const bool latin_font_ok = lv_font_get_glyph_dsc(&ui_font_cyrillic_14, &latin_glyph, 'A', 0);
+    const bool cyrillic_font_ok = lv_font_get_glyph_dsc(&ui_font_cyrillic_14, &cyrillic_glyph, 0x0410, 0);
+    Serial.printf("[UI] Font glyph test: Latin=%s Cyrillic=%s\n",
+        latin_font_ok ? "OK" : "MISSING", cyrillic_font_ok ? "OK" : "MISSING");
+
+    ui_create_main_menu();
+    ui_create_read_screen();
+    ui_create_emulate_screen();
+    ui_create_write_screen();
+    ui_create_library_screen();
+    ui_create_save_key_screen();
+    ui_create_blank_select_screen();
+    ui_create_settings_screen();
+
+    read_timer = lv_timer_create(read_timer_cb, 300, nullptr);
+    emu_timer = lv_timer_create(emu_timer_cb, 300, nullptr);
+    write_timer = lv_timer_create(write_timer_cb, 300, nullptr);
+    library_timer = lv_timer_create(library_timer_cb, 2000, nullptr);
+
+    // Battery indicator on top layer (visible on all screens)
+    battery_label = lv_label_create(lv_layer_top());
+    lv_label_set_text(battery_label, ui_translate("--%"));
+    lv_obj_set_style_text_font(battery_label, &ui_font_cyrillic_12, 0);
+    lv_obj_set_style_text_color(battery_label, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_align(battery_label, LV_ALIGN_TOP_RIGHT, -6, 6);
+    battery_timer = lv_timer_create(battery_timer_cb, 3000, nullptr);
+    lv_timer_ready(battery_timer);  // fire immediately on first tick
+
+    apply_all_settings();
+
+    ui_show_screen(SCREEN_MAIN_MENU);
+}
+
+static void ui_hide_all_virtual_keyboards() {
+    lv_obj_t* keyboards[] = {
+        emu_library_search_keyboard,
+        write_library_search_keyboard,
+        library_search_keyboard,
+        save_keyboard
+    };
+    for (lv_obj_t* keyboard : keyboards) {
+        if (keyboard != nullptr && lv_obj_is_valid(keyboard)) {
+            lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+}
+
+void ui_show_screen(screen_id_t screen) {
+    // Keyboards live on LVGL's global top layer; explicitly hide them before
+    // changing screens so they cannot remain over an unrelated menu.
+    ui_hide_all_virtual_keyboards();
+    if (screen == SCREEN_READ && current_screen != SCREEN_READ) {
+        key_ever_detected = false;
+        last_key_seen_ms = 0;
+        if (read_status_label != nullptr) {
+            lv_label_set_text(read_status_label, ui_translate("Ожидание ключа..."));
+            lv_obj_set_style_text_color(read_status_label, lv_color_hex(0x1565C0), 0);
+        }
+        if (read_protocol_label != nullptr) lv_label_set_text(read_protocol_label, ui_translate(""));
+        if (read_id_label != nullptr) lv_label_set_text(read_id_label, ui_translate(""));
+        if (read_hint_label != nullptr) lv_label_set_text(read_hint_label, ui_translate("Поднесите ключ к считывателю DS9092"));
+        if (read_save_btn != nullptr) lv_obj_add_flag(read_save_btn, LV_OBJ_FLAG_HIDDEN);
+        if (read_write_btn != nullptr) lv_obj_add_flag(read_write_btn, LV_OBJ_FLAG_HIDDEN);
+    }
+
+    // Drop focus on the outgoing screen before (re)creating targets
+    focus_clear_highlight();
+    focus_count = 0;
+    focus_index = -1;
+
+    lv_obj_t* target = nullptr;
+    switch (screen) {
+        case SCREEN_MAIN_MENU: target = main_menu_screen; break;
+        case SCREEN_READ:      target = read_screen;      break;
+        case SCREEN_EMULATE:   target = emulate_screen;    break;
+        case SCREEN_WRITE:     target = write_screen;      break;
+        case SCREEN_LIBRARY:
+            ui_library_refresh();
+            target = library_screen;
+            break;
+        case SCREEN_SAVE_KEY:
+            if (save_key_screen != nullptr) {
+                lv_obj_clean(save_key_screen);
+            }
+            ui_create_save_key_screen();
+            target = save_key_screen;
+            break;
+        case SCREEN_WRITE_BLANK_SELECT:
+            if (blank_select_screen != nullptr) {
+                lv_obj_clean(blank_select_screen);
+            }
+            ui_create_blank_select_screen();
+            target = blank_select_screen;
+            break;
+        case SCREEN_SETTINGS:
+            target = settings_screen;
+            break;
+        default:               return;
+    }
+    if (target != nullptr) {
+        lv_scr_load(target);
+        current_screen = screen;
+        ui_focus_rebuild();
+    }
+}
+
+screen_id_t ui_get_current_screen() {
+    return current_screen;
+}
