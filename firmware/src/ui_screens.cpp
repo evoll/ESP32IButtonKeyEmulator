@@ -2210,25 +2210,7 @@ void ui_create_blank_select_screen() {
 
 // ─── Settings screen ──────────────────────────────────────────────
 
-static void refresh_screens_after_language_change(void* user_data) {
-    (void)user_data;
-
-    // Clear focus references before rebuilding objects; they point into the
-    // screens that are about to be cleaned and would otherwise become stale.
-    focus_clear_highlight();
-    focus_count = 0;
-    focus_index = -1;
-
-    ui_create_main_menu();
-    ui_create_read_screen();
-    ui_create_emulate_screen();
-    ui_create_write_screen();
-    ui_create_library_screen();
-    ui_create_save_key_screen();
-    ui_create_blank_select_screen();
-    ui_create_settings_screen();
-    ui_show_screen(SCREEN_SETTINGS);
-}
+static void refresh_screens_after_language_change(void* user_data);
 
 static void settings_language_changed(lv_event_t* e) {
     lv_obj_t* dd = (lv_obj_t*)lv_event_get_target(e);
@@ -2479,6 +2461,26 @@ void ui_joystick_reset() {
 }
 
 // ─── UI init ──────────────────────────────────────────────────────
+
+static void refresh_screens_after_language_change(void* user_data) {
+    (void)user_data;
+
+    // Clear focus references before rebuilding objects; they point into the
+    // screens that are about to be cleaned and would otherwise become stale.
+    focus_clear_highlight();
+    focus_count = 0;
+    focus_index = -1;
+
+    ui_create_main_menu();
+    ui_create_read_screen();
+    ui_create_emulate_screen();
+    ui_create_write_screen();
+    ui_create_library_screen();
+    ui_create_save_key_screen();
+    ui_create_blank_select_screen();
+    ui_create_settings_screen();
+    ui_show_screen(SCREEN_SETTINGS);
+}
 
 void ui_init() {
     load_settings();
