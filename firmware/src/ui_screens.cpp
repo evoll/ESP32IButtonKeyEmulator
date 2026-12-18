@@ -84,6 +84,8 @@ static lv_obj_t* write_library_search_keyboard = nullptr;
 static lv_obj_t* library_list = nullptr;
 // Persistent storage keeps event user_data valid and avoids a large loopTask stack frame.
 static key_storage_entry_t library_entries[KEY_STORAGE_MAX_KEYS];
+// Keep filtering indices out of loopTask's small stack; reused by library refresh.
+static int library_visible_indices[KEY_STORAGE_MAX_KEYS];
 // Reused by the emulation/write library dialogs; never allocate the full key list on loopTask stack.
 static key_storage_entry_t modal_library_entries[KEY_STORAGE_MAX_KEYS];
 static lv_obj_t* library_status_label = nullptr;
@@ -293,6 +295,7 @@ static bool settings_language_en = false;
 static const char* ui_translate(const char* ru) {
     if (!settings_language_en || ru == nullptr) return ru;
     if (strcmp(ru, "Главная") == 0) return "Home";
+    if (strcmp(ru, "Эмулятор ключей iButton") == 0) return "iButton Key Emulator";
     if (strcmp(ru, "Чтение") == 0) return "Read";
     if (strcmp(ru, "Режим чтения") == 0) return "Read mode";
     if (strcmp(ru, "Ожидание ключа...") == 0) return "Waiting for key...";
@@ -300,7 +303,9 @@ static const char* ui_translate(const char* ru) {
     if (strcmp(ru, "Сохранить") == 0) return "Save";
     if (strcmp(ru, "На запись") == 0) return "Write";
     if (strcmp(ru, "Режим эмуляции") == 0) return "Emulation mode";
+    if (strcmp(ru, "Эмуляция") == 0) return "Emulation";
     if (strcmp(ru, "Выберите ключ для эмуляции") == 0) return "Select a key to emulate";
+    if (strcmp(ru, "Библиотека") == 0) return "Library";
     if (strcmp(ru, "Библиотека ключей") == 0) return "Key library";
     if (strcmp(ru, "Поиск по названию...") == 0) return "Search by name...";
     if (strcmp(ru, "Выбрать из библиотеки") == 0) return "Choose from library";
@@ -547,18 +552,18 @@ static lv_obj_t* create_menu_button(lv_obj_t* parent, const char* symbol, const 
     lv_label_set_text(symbol_label, symbol);
     // LVGL built-in Montserrat provides the symbol glyphs; the generated
     // Noto font is used only for the Russian/English caption below.
-    lv_obj_set_style_text_font(symbol_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(symbol_label, &lv_font_montserrat_18, 0);
     lv_obj_set_style_text_color(symbol_label, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_align(symbol_label, LV_ALIGN_TOP_MID, 0, 10);
+    lv_obj_align(symbol_label, LV_ALIGN_TOP_MID, 0, 5);
 
     lv_obj_t* text_label = lv_label_create(btn);
-    lv_label_set_text(text_label, text);
+    lv_label_set_text(text_label, ui_translate(text));
     lv_obj_set_width(text_label, w - 8);
     lv_label_set_long_mode(text_label, LV_LABEL_LONG_DOT);
-    lv_obj_set_style_text_font(text_label, &ui_font_cyrillic_16, 0);
+    lv_obj_set_style_text_font(text_label, &ui_font_cyrillic_14, 0);
     lv_obj_set_style_text_color(text_label, lv_color_hex(0xFFFFFF), 0);
     lv_obj_set_style_text_align(text_label, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(text_label, LV_ALIGN_BOTTOM_MID, 0, -8);
+    lv_obj_align(text_label, LV_ALIGN_BOTTOM_MID, 0, -5);
 
     lv_obj_add_event_cb(btn, handler, LV_EVENT_CLICKED, nullptr);
     return btn;
@@ -681,11 +686,11 @@ static void emu_library_refresh() {
     int y_offset = 4;
     const int row_h = 32;
     int display_count = 0;
-    int indices[KEY_STORAGE_MAX_KEYS];
 
     for (int i = 0; i < count; i++) {
         if (!has_search || str_contains_ignore_case(modal_library_entries[i].name, search_text)) {
-            indices[display_count] = i;
+            if (display_count >= KEY_STORAGE_MAX_KEYS) break;
+            library_visible_indices[display_count] = i;
             display_count++;
         }
     }
@@ -702,7 +707,7 @@ static void emu_library_refresh() {
     }
 
     for (int row_idx = 0; row_idx < display_count; row_idx++) {
-        key_storage_entry_t* entry = &modal_library_entries[indices[row_idx]];
+        key_storage_entry_t* entry = &modal_library_entries[library_visible_indices[row_idx]];
 
         lv_obj_t* btn = lv_btn_create(emu_library_container);
         lv_obj_set_size(btn, 270, row_h - 2);
@@ -962,10 +967,10 @@ void ui_library_refresh() {
     }
 
     int display_count = 0;
-    int indices[KEY_STORAGE_MAX_KEYS];
     for (int i = 0; i < count; i++) {
         if (!has_search || str_contains_ignore_case(library_entries[i].name, search_text)) {
-            indices[display_count] = i;
+            if (display_count >= KEY_STORAGE_MAX_KEYS) break;
+            library_visible_indices[display_count] = i;
             display_count++;
         }
     }
@@ -992,7 +997,7 @@ void ui_library_refresh() {
     }
 
     for (int row_idx = 0; row_idx < display_count; row_idx++) {
-        key_storage_entry_t* entry = &library_entries[indices[row_idx]];
+        key_storage_entry_t* entry = &library_entries[library_visible_indices[row_idx]];
 
         lv_obj_t* row = lv_btn_create(library_list);
         lv_obj_set_size(row, 290, 44);
@@ -1127,56 +1132,44 @@ void ui_create_main_menu() {
     lv_obj_set_style_border_width(title_bar, 0, 0);
 
     lv_obj_t* title = lv_label_create(title_bar);
-    lv_label_set_text(title, ui_translate("iButton Key Emulator"));
+    lv_label_set_text(title, ui_translate("Эмулятор ключей iButton"));
     lv_obj_set_style_text_color(title, lv_color_hex(0xFFFFFF), 0);
     lv_obj_set_style_text_font(title, &ui_font_cyrillic_16, 0);
     lv_obj_center(title);
 
     const int margin = 10;
-    const int gap = 8;
+    const int gap = 6;
     const int y_start = 46;
     const int btn_w = (320 - margin * 2 - gap) / 2;
-    // Keep the bottom row inside the display instead of making the screen
-    // vertically scrollable (240px high, 10px bottom margin).
-    const int btn_h = (240 - y_start - margin - gap) / 2;
+    // Three rows keep all five primary destinations large and reachable on
+    // the 320x240 display. Settings spans the last row for a balanced layout.
+    const int btn_h = (240 - y_start - margin - gap * 2) / 3;
 
-    int x1 = margin;
-    int x2 = margin + btn_w + gap;
-    int y1 = y_start;
-    int y2 = y_start + btn_h + gap;
+    const int x1 = margin;
+    const int x2 = margin + btn_w + gap;
+    const int y1 = y_start;
+    const int y2 = y_start + btn_h + gap;
+    const int y3 = y2 + btn_h + gap;
 
     create_menu_button(main_menu_screen, LV_SYMBOL_DOWNLOAD, "Чтение",
-                       lv_color_hex(0x1565C0), x1, y1, btn_w, btn_h,
+                       lv_color_hex(0x1D4ED8), x1, y1, btn_w, btn_h,
                        read_button_handler);
 
     create_menu_button(main_menu_screen, LV_SYMBOL_PLAY, "Эмуляция",
-                       lv_color_hex(0x2E7D32), x2, y1, btn_w, btn_h,
+                       lv_color_hex(0x0F766E), x2, y1, btn_w, btn_h,
                        emulate_button_handler);
 
     create_menu_button(main_menu_screen, LV_SYMBOL_EDIT, "Запись",
-                       lv_color_hex(0xE65100), x1, y2, btn_w, btn_h,
+                       lv_color_hex(0x2563EB), x1, y2, btn_w, btn_h,
                        write_button_handler);
 
     create_menu_button(main_menu_screen, LV_SYMBOL_LIST, "Библиотека",
-                       lv_color_hex(0x6A1B9A), x2, y2, btn_w, btn_h,
+                       lv_color_hex(0x0E7490), x2, y2, btn_w, btn_h,
                        library_button_handler);
 
-    // Settings gear button in title bar
-    lv_obj_t* settings_btn = lv_btn_create(main_menu_screen);
-    lv_obj_set_size(settings_btn, 36, 36);
-    lv_obj_set_pos(settings_btn, 6, 2);
-    lv_obj_set_style_bg_color(settings_btn, lv_color_hex(0x3949AB), 0);
-    lv_obj_set_style_radius(settings_btn, 6, 0);
-    lv_obj_set_style_border_width(settings_btn, 1, 0);
-    lv_obj_set_style_border_color(settings_btn, lv_color_hex(0x5C6BC0), 0);
-
-    lv_obj_t* settings_icon = lv_label_create(settings_btn);
-    lv_label_set_text(settings_icon, LV_SYMBOL_SETTINGS);
-    lv_obj_set_style_text_font(settings_icon, &lv_font_montserrat_18, 0);
-    lv_obj_set_style_text_color(settings_icon, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_center(settings_icon);
-
-    lv_obj_add_event_cb(settings_btn, settings_button_handler, LV_EVENT_CLICKED, nullptr);
+    create_menu_button(main_menu_screen, LV_SYMBOL_SETTINGS, "Настройки",
+                       lv_color_hex(0x334155), x1, y3, 320 - margin * 2, btn_h,
+                       settings_button_handler);
 }
 
 void ui_create_read_screen() {
@@ -1472,11 +1465,11 @@ static void write_library_refresh() {
     int y_offset = 4;
     const int row_h = 32;
     int display_count = 0;
-    int indices[KEY_STORAGE_MAX_KEYS];
 
     for (int i = 0; i < count; i++) {
         if (!has_search || str_contains_ignore_case(modal_library_entries[i].name, search_text)) {
-            indices[display_count] = i;
+            if (display_count >= KEY_STORAGE_MAX_KEYS) break;
+            library_visible_indices[display_count] = i;
             display_count++;
         }
     }
@@ -1492,7 +1485,7 @@ static void write_library_refresh() {
     }
 
     for (int row_idx = 0; row_idx < display_count; row_idx++) {
-        key_storage_entry_t* entry = &modal_library_entries[indices[row_idx]];
+        key_storage_entry_t* entry = &modal_library_entries[library_visible_indices[row_idx]];
 
         lv_obj_t* btn = lv_btn_create(write_library_list_container);
         lv_obj_set_size(btn, 280, row_h - 2);
@@ -2219,20 +2212,17 @@ void ui_create_blank_select_screen() {
 
 // ─── Settings screen ──────────────────────────────────────────────
 
+static void refresh_screens_after_language_change(void* user_data);
+
 static void settings_language_changed(lv_event_t* e) {
     lv_obj_t* dd = (lv_obj_t*)lv_event_get_target(e);
     settings_language_en = (lv_dropdown_get_selected(dd) == 1);
     save_settings();
-    // Rebuild the current screen immediately so the language selection is retained.
-    ui_create_main_menu();
-    ui_create_read_screen();
-    ui_create_emulate_screen();
-    ui_create_write_screen();
-    ui_create_library_screen();
-    ui_create_save_key_screen();
-    ui_create_blank_select_screen();
-    ui_create_settings_screen();
-    lv_scr_load(settings_screen);
+
+    // Defer deleting/rebuilding the dropdown until its LVGL event has returned.
+    if (lv_async_call(refresh_screens_after_language_change, nullptr) != LV_RES_OK) {
+        Serial.println("[UI] Could not schedule language refresh; restart to apply it");
+    }
 }
 
 void ui_create_settings_screen() {
@@ -2473,6 +2463,26 @@ void ui_joystick_reset() {
 }
 
 // ─── UI init ──────────────────────────────────────────────────────
+
+static void refresh_screens_after_language_change(void* user_data) {
+    (void)user_data;
+
+    // Clear focus references before rebuilding objects; they point into the
+    // screens that are about to be cleaned and would otherwise become stale.
+    focus_clear_highlight();
+    focus_count = 0;
+    focus_index = -1;
+
+    ui_create_main_menu();
+    ui_create_read_screen();
+    ui_create_emulate_screen();
+    ui_create_write_screen();
+    ui_create_library_screen();
+    ui_create_save_key_screen();
+    ui_create_blank_select_screen();
+    ui_create_settings_screen();
+    ui_show_screen(SCREEN_SETTINGS);
+}
 
 void ui_init() {
     load_settings();
