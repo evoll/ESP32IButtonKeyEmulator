@@ -1335,7 +1335,7 @@ void ui_create_emulate_screen() {
         y_offset += 16;
 
         for (int i = 0; i < recent_count; i++) {
-            key_storage_entry_t* entry = &entries[i];
+            key_storage_entry_t* entry = &modal_library_entries[i];
 
             lv_obj_t* btn = lv_btn_create(emu_key_list);
             lv_obj_set_size(btn, 270, row_h - 2);
