@@ -86,7 +86,8 @@ static lv_obj_t* library_list = nullptr;
 static key_storage_entry_t library_entries[KEY_STORAGE_MAX_KEYS];
 // Keep filtering indices out of loopTask's small stack; reused by library refresh.
 static int library_visible_indices[KEY_STORAGE_MAX_KEYS];
-// Reused by the emulation/write library dialogs; never allocate the full key list on loopTask stack.
+// Shared scratch space for recent keys and the emulation/write library dialogs.
+// These UI paths run sequentially, avoiding a full key-list allocation on loopTask's stack.
 static key_storage_entry_t modal_library_entries[KEY_STORAGE_MAX_KEYS];
 static lv_obj_t* library_status_label = nullptr;
 static lv_obj_t* library_empty_label = nullptr;
@@ -1301,16 +1302,15 @@ void ui_create_emulate_screen() {
     lv_obj_set_style_pad_all(emu_key_list, 2, 0);
     lv_obj_set_scrollbar_mode(emu_key_list, LV_SCROLLBAR_MODE_AUTO);
 
-    key_storage_entry_t entries[KEY_STORAGE_MAX_KEYS];
-    int count = key_storage_load_all(entries, KEY_STORAGE_MAX_KEYS);
+    int count = key_storage_load_all(modal_library_entries, KEY_STORAGE_MAX_KEYS);
 
     // Sort by timestamp descending (newest first)
     for (int i = 0; i < count - 1; i++) {
         for (int j = 0; j < count - i - 1; j++) {
-            if (entries[j].timestamp < entries[j + 1].timestamp) {
-                key_storage_entry_t tmp = entries[j];
-                entries[j] = entries[j + 1];
-                entries[j + 1] = tmp;
+            if (modal_library_entries[j].timestamp < modal_library_entries[j + 1].timestamp) {
+                key_storage_entry_t tmp = modal_library_entries[j];
+                modal_library_entries[j] = modal_library_entries[j + 1];
+                modal_library_entries[j + 1] = tmp;
             }
         }
     }
