@@ -2318,6 +2318,9 @@ typedef struct {
 } focus_item_t;
 
 static focus_item_t focus_items[FOCUS_MAX];
+// Keep focus traversal scratch space off the Arduino loopTask stack.
+static lv_obj_t* focus_gathered[FOCUS_MAX];
+static int focus_column_counters[FOCUS_MAX];
 static int focus_count = 0;
 static int focus_index = -1;
 
@@ -2362,10 +2365,9 @@ void ui_focus_rebuild() {
     focus_clear_highlight();
     focus_count = 0;
 
-    lv_obj_t* gathered[FOCUS_MAX];
     int n = 0;
     lv_obj_t* scr = lv_scr_act();
-    if (scr != nullptr) focus_collect(scr, gathered, &n);
+    if (scr != nullptr) focus_collect(scr, focus_gathered, &n);
 
     if (n == 0) { focus_index = -1; return; }
 
@@ -2374,16 +2376,16 @@ void ui_focus_rebuild() {
     for (int i = 0; i < n - 1; i++) {
         for (int j = 0; j < n - i - 1; j++) {
             lv_area_t a1, a2;
-            lv_obj_get_coords(gathered[j], &a1);
-            lv_obj_get_coords(gathered[j + 1], &a2);
+            lv_obj_get_coords(focus_gathered[j], &a1);
+            lv_obj_get_coords(focus_gathered[j + 1], &a2);
             int cy1 = a1.y1 + (a1.y2 - a1.y1) / 2;
             int cy2 = a2.y1 + (a2.y2 - a2.y1) / 2;
             int cx1 = a1.x1 + (a1.x2 - a1.x1) / 2;
             int cx2 = a2.x1 + (a2.x2 - a2.x1) / 2;
             if (cy1 > cy2 || (cy1 == cy2 && cx1 > cx2)) {
-                lv_obj_t* tmp = gathered[j];
-                gathered[j] = gathered[j + 1];
-                gathered[j + 1] = tmp;
+                lv_obj_t* tmp = focus_gathered[j];
+                focus_gathered[j] = focus_gathered[j + 1];
+                focus_gathered[j + 1] = tmp;
             }
         }
     }
@@ -2392,10 +2394,10 @@ void ui_focus_rebuild() {
     // assign columns left→right within each row (preserved by the sort).
     int row = 0;
     int row_cy = 0;
-    int col_counter[FOCUS_MAX] = {0};
+    memset(focus_column_counters, 0, sizeof(focus_column_counters));
     for (int i = 0; i < n; i++) {
         lv_area_t a;
-        lv_obj_get_coords(gathered[i], &a);
+        lv_obj_get_coords(focus_gathered[i], &a);
         int cy = a.y1 + (a.y2 - a.y1) / 2;
         if (i == 0) {
             row_cy = cy;
@@ -2403,14 +2405,14 @@ void ui_focus_rebuild() {
             row++;
             row_cy = cy;
         }
-        focus_items[focus_count].obj = gathered[i];
+        focus_items[focus_count].obj = focus_gathered[i];
         focus_items[focus_count].row = row;
-        focus_items[focus_count].col = col_counter[row]++;
+        focus_items[focus_count].col = focus_column_counters[row]++;
         focus_count++;
 
-        lv_obj_set_style_border_width(gathered[i], 3, LV_STATE_FOCUSED);
-        lv_obj_set_style_border_color(gathered[i], lv_color_hex(0xFFC107), LV_STATE_FOCUSED);
-        lv_obj_set_style_border_opa(gathered[i], LV_OPA_COVER, LV_STATE_FOCUSED);
+        lv_obj_set_style_border_width(focus_gathered[i], 3, LV_STATE_FOCUSED);
+        lv_obj_set_style_border_color(focus_gathered[i], lv_color_hex(0xFFC107), LV_STATE_FOCUSED);
+        lv_obj_set_style_border_opa(focus_gathered[i], LV_OPA_COVER, LV_STATE_FOCUSED);
     }
 
     focus_apply(0);
